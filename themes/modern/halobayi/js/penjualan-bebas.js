@@ -37,6 +37,113 @@ $(document).ready(function() {
         return data;
     }
 
+    // ---------- Typeahead Pasien (Nama Konsumen/ Pasien) ----------
+    // Kolom ini bebas diisi nama pembeli umum; typeahead hanya membantu
+    // memilih pasien terdaftar. Saat sebuah saran dipilih, id_pasien terisi
+    // dan nota memakai nama dari master. Begitu teks diubah/dikosongkan
+    // lagi, id_pasien kembali 0 supaya tidak ada pasien "nyangkut".
+    var $namaCustomer = $('#nama_customer');
+    var namaPasienTerpilih = '';
+
+    function setPasienTerpilih(datum) {
+        if (datum) {
+            namaPasienTerpilih = datum.nama;
+            $('#id_pasien').val(datum.id);
+            $('#pasien-keterangan').html(
+                '<i class="fa fa-user-check text-success"></i> Pasien: <strong>' +
+                escHtml(datum.no_rm_format || datum.no_rm || '-') + '</strong> &middot; ' +
+                escHtml(datum.nama) +
+                (datum.alamat ? ' &middot; ' + escHtml(datum.alamat) : '')
+            );
+        } else {
+            namaPasienTerpilih = '';
+            $('#id_pasien').val(0);
+            $('#pasien-keterangan').html(
+                '<i class="fa fa-info-circle"></i> Jika bukan pasien, kosongkan (dicatat sebagai Walk-in / Umum).'
+            );
+        }
+    }
+
+    function resetPasien() {
+        if ($.fn.typeahead) {
+            $namaCustomer.typeahead('val', '');
+        } else {
+            $namaCustomer.val('');
+        }
+        setPasienTerpilih(null);
+    }
+
+    if ($.fn.typeahead && $namaCustomer.length) {
+        var timerKetikPasien = null, xhrPasien = null;
+
+        $namaCustomer.typeahead(
+            {
+                hint: true,
+                highlight: true,
+                minLength: 2
+            },
+            {
+                display: function(item) { return item.nama; },
+                limit: 12,
+                async: true,
+                templates: {
+                    empty: '<div class="d-flex justify-content-center p-2 text-muted">Pasien tidak ditemukan. Lanjutkan sebagai pembeli umum.</div>',
+                    suggestion: function(item) {
+                        return '<div class="tt-pasien">' +
+                            '<div class="tt-pasien-utama">' + escHtml(item.no_rm_format || item.no_rm || '-') +
+                            ' - ' + escHtml(item.nama) + '</div>' +
+                            '<div class="tt-pasien-alamat">' + escHtml(item.alamat || '-') + '</div>' +
+                            '</div>';
+                    }
+                },
+                source: function(query, processSync, processAsync) {
+                    // Debounce + batalkan request sebelumnya (pola app.js):
+                    // tiap ketukan jangan langsung jadi POST berurutan.
+                    if (timerKetikPasien) clearTimeout(timerKetikPasien);
+                    if (xhrPasien && xhrPasien.readyState !== 4) xhrPasien.abort();
+                    timerKetikPasien = setTimeout(function() {
+                        var data = { q: query, max_rows: 15 };
+                        $.extend(data, getCsrfData());
+                        xhrPasien = $.ajax({
+                            url: baseUrl + 'penjualanbebas/searchpasien',
+                            type: 'POST',
+                            dataType: 'json',
+                            data: data,
+                            success: function(rows) {
+                                var list = [];
+                                (rows || []).forEach(function(row) {
+                                    list.push({
+                                        id: parseInt(row.id_pasien, 10) || 0,
+                                        no_rm: row.nomor_rm || '',
+                                        no_rm_format: row.nomor_rm_format || row.nomor_rm || '',
+                                        nama: row.nama_pasien || '',
+                                        alamat: row.alamat || '',
+                                        no_wa: row.no_wa || ''
+                                    });
+                                });
+                                processAsync(list);
+                            }
+                        });
+                    }, 300);
+                }
+            }
+        ).on('typeahead:selected typeahead:autocompleted', function(e, datum) {
+            setPasienTerpilih(datum);
+        }).on('typeahead:asyncrequest', function(e) {
+            $(e.target).addClass('sLoading');
+        }).on('typeahead:asynccancel typeahead:asyncreceive', function(e) {
+            $(e.target).removeClass('sLoading');
+        });
+
+        // Teks diubah manual setelah memilih -> bukan pasien itu lagi.
+        $namaCustomer.on('input typeahead:change', function() {
+            var teks = $(this).val().trim();
+            if (namaPasienTerpilih !== '' && teks !== namaPasienTerpilih) {
+                setPasienTerpilih(null);
+            }
+        });
+    }
+
     // ---------- Select2 Obat (AJAX search) ----------
 
     $('#select-obat').select2({
@@ -99,7 +206,7 @@ $(document).ready(function() {
 
     // Select2 tindakan TIDAK boleh diinisialisasi saat tab-nya masih
     // tersembunyi: lebar kotak pencarian dihitung dari elemen yang sedang
-    // display:none, jadi hasilnya 0 — kotak pencarian menyusut jadi garis
+    // display:none, jadi hasilnya 0 â€” kotak pencarian menyusut jadi garis
     // tipis dan tidak bisa diketik (tab Obat tidak kena karena terlihat
     // sejak halaman dimuat). Karena itu init ditunda sampai tab Tindakan
     // pertama kali dibuka.
@@ -345,7 +452,8 @@ $(document).ready(function() {
             return;
         }
 
-        var namaCustomer = $('#nama_customer').val().trim() || 'Umum';
+        var namaCustomer = $namaCustomer.val().trim() || 'Umum';
+        var idPasien = parseInt($('#id_pasien').val(), 10) || 0;
         var diskon = parseInt(String($('#diskon').val()).replace(/[^0-9]/g, '')) || 0;
         var kodeCabang = $('#kode_cabang').val() || 'BU';
 
@@ -363,7 +471,7 @@ $(document).ready(function() {
         var requestData = {
             items: JSON.stringify(items),
             nama_customer: namaCustomer,
-            id_pasien: 0,
+            id_pasien: idPasien,
             diskon: diskon,
             kode_cabang: kodeCabang
         };
@@ -410,7 +518,7 @@ $(document).ready(function() {
                             // Reset keranjang
                             keranjang = [];
                             renderKeranjang();
-                            $('#nama_customer').val('');
+                            resetPasien();
                             $('#diskon').val('0');
                         });
                     } else {
