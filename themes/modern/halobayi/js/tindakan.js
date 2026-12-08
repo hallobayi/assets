@@ -1225,6 +1225,56 @@ jQuery(document).ready(function () {
     });
   });
 
+  /* Hapus obat dari resep (form Tambah Obat).
+     Stok tidak diubah di sini: pengurangan stok batch baru terjadi saat
+     pembayaran di kasir (FEFO). Baris yang sudah masuk nota ditolak server. */
+  $(document).on("click", ".hapus-obat", function (e) {
+    e.preventDefault();
+
+    var id = $(this).data("id");
+    var nama = $(this).data("nama");
+    var qty = $(this).data("qty");
+
+    bootbox.confirm({
+      title: "Hapus Obat",
+      /* Nama obat berasal dari master dan disisipkan sebagai HTML. */
+      message:
+        "Hapus obat <b>" +
+        $("<div>").text(nama).html() +
+        "</b> (qty " +
+        $("<div>").text(qty).html() +
+        ") dari resep pasien ini?",
+      buttons: {
+        cancel: { label: "Batal", className: "btn-secondary" },
+        confirm: { label: "Hapus", className: "btn-danger" },
+      },
+      callback: function (setuju) {
+        if (!setuju) return;
+
+        $.ajax({
+          url: module_url + "/ajaxHapusObat",
+          type: "POST",
+          cache: false,
+          dataType: "json",
+          data: { id: id, csrf_test_name: tokenHash },
+          success: function (data) {
+            if (data.status !== "success") {
+              toastLayanan(data.message, false);
+              return;
+            }
+
+            dataTablesRiwayatObat.ajax.reload(null, false);
+            toastLayanan(data.message, true);
+          },
+          error: function (jqXHR, textStatus, errorThrown) {
+            console.log("ERRORS: " + textStatus + " - " + errorThrown);
+            toastLayanan("Gagal menghapus obat: " + textStatus, false);
+          },
+        });
+      },
+    });
+  });
+
   $(".tglPeriksa").flatpickr({
     dateFormat: "d-m-Y",
   });
