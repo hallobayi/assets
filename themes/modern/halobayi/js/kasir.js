@@ -339,10 +339,85 @@ $(document).ready(function() {
         });
     }
 
+    /* Kirim nota ke WhatsApp dalam dua langkah: tanya nomor tujuan lebih dulu,
+       baru kirim. Nomor awal diambil dari data pasien (no_hape_ibu, fallback
+       no_hape_suami) supaya kasir bisa mengalihkan nota ke nomor lain -- mis.
+       nomor ayah/ibu yang mendampingi, atau nomor yang baru dikoreksi -- tanpa
+       harus mengubah data pasien lebih dulu.*/
     function kirimNotaWa(noInvoice) {
-        var requestData = { no_invoice: noInvoice };
-        requestData[$('.csrf_token').attr('name')] = $('.csrf_token').val();
+        Swal.fire({
+            title: 'Mengambil nomor...',
+            allowOutsideClick: false,
+            didOpen: function() { Swal.showLoading(); }
+        });
 
+        $.ajax({
+            type: "POST",
+            url: window.location.origin + "/kasir/ajaxNomorWaNota",
+            data: payloadCsrf({ no_invoice: noInvoice }),
+            dataType: "json",
+            success: function(response) {
+                if (!response || !response.status) {
+                    Swal.fire('Gagal!', (response && response.message) || 'Nomor WhatsApp tujuan tidak dapat dibaca.', 'error');
+                    return;
+                }
+                tanyaNomorWa(noInvoice, response.nomor_wa, response.pasien);
+            },
+            error: function() {
+                Swal.fire('Error!', 'Terjadi kesalahan saat membaca nomor WhatsApp pasien.', 'error');
+            }
+        });
+    }
+
+    /* Data POST + token CSRF. Token di halaman bisa sudah usang setelah POST
+       sebelumnya, jadi nilainya selalu dibaca ulang dari input tersembunyi.*/
+    function payloadCsrf(data) {
+        var csrfName = $('.csrf_token').attr('name');
+        if (csrfName) data[csrfName] = $('.csrf_token').val();
+        return data;
+    }
+
+    /* Nomor tujuan boleh diubah kasir. Validasi di sini agar salah ketik
+       tertangkap sebelum nota (PDF) dibuat dan dikirim ke gateway.*/
+    function tanyaNomorWa(noInvoice, nomorAwal, namaPasien) {
+        var esc = function(teks) { return $('<div>').text(teks || '').html(); };
+
+        Swal.fire({
+            title: 'Kirim Nota ke WhatsApp',
+            html: 'No. Nota: <b>' + esc(noInvoice) + '</b>'
+                + (namaPasien ? '<br>Pasien: <b>' + esc(namaPasien) + '</b>' : ''),
+            input: 'tel',
+            inputValue: nomorAwal || '',
+            inputLabel: 'Nomor WhatsApp penerima',
+            inputPlaceholder: '08xxxxxxxxxx',
+            inputAttributes: { autocomplete: 'off', inputmode: 'tel' },
+            showCancelButton: true,
+            confirmButtonText: '<i class="fab fa-whatsapp"></i> Kirim',
+            confirmButtonColor: '#25D366',
+            cancelButtonText: 'Batal',
+            inputValidator: function(value) {
+                var bersih = bersihkanNomorWa(value);
+                if (bersih === '') {
+                    return 'Nomor WhatsApp tujuan belum diisi.';
+                }
+                if (!/^\+?[0-9]{8,15}$/.test(bersih)) {
+                    return 'Nomor tidak valid. Gunakan format 08xx atau 628xx.';
+                }
+                return null;
+            }
+        }).then(function(result) {
+            if (!result.isConfirmed) return;
+            kirimNotaWaSekarang(noInvoice, bersihkanNomorWa(result.value));
+        });
+    }
+
+    /* Spasi, titik, tanda hubung, dan tanda kurung sering ikut tersalin dari
+       buku telepon; gateway hanya butuh angka (boleh diawali '+').*/
+    function bersihkanNomorWa(nomor) {
+        return String(nomor === undefined || nomor === null ? '' : nomor).replace(/[\s\-\.\(\)]/g, '');
+    }
+
+    function kirimNotaWaSekarang(noInvoice, nomorWa) {
         Swal.fire({
             title: 'Mengirim nota...',
             allowOutsideClick: false,
@@ -352,7 +427,7 @@ $(document).ready(function() {
         $.ajax({
             type: "POST",
             url: window.location.origin + "/kasir/kirimNotaWa",
-            data: requestData,
+            data: payloadCsrf({ no_invoice: noInvoice, nomor_wa: nomorWa }),
             dataType: "json",
             success: function(response) {
                 Swal.fire(response.status ? 'Terkirim!' : 'Gagal!', response.message, response.status ? 'success' : 'error');
