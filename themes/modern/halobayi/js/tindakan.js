@@ -957,6 +957,9 @@ jQuery(document).ready(function () {
           );
         dataTablesRiwayatObat = $("#tabel-riwayatobat").DataTable(settingsObat);
 
+        /* Resep berubah -> panel telaah resep (cek-resep.js) menyegarkan diri. */
+        $(document).trigger("resep:berubah");
+
         const Toast = Swal.mixin({
           toast: true,
           position: "top-end",
@@ -1264,6 +1267,8 @@ jQuery(document).ready(function () {
             }
 
             dataTablesRiwayatObat.ajax.reload(null, false);
+            /* Resep berubah -> panel telaah resep menyegarkan diri. */
+            $(document).trigger("resep:berubah");
             toastLayanan(data.message, true);
           },
           error: function (jqXHR, textStatus, errorThrown) {
