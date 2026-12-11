@@ -144,6 +144,100 @@ $(document).ready(function () {
     );
   });
 
+  /* ===== GRAFIK PENDAPATAN OBAT (bar nilai Rp + garis jumlah item) =====
+     Sumber: rme_obat (harga_jual_obat * qty_jual_obat) dikelompokkan per bulan
+     p.tgl_masuk. Server mengirim { nilai:[12], qty:[12] }: nominal di sumbu kiri
+     (Rp), jumlah unit terjual di sumbu kanan supaya keduanya terbaca tanpa
+     saling menenggelamkan. */
+  function buildConfigObat(series) {
+    return {
+      type: "bar",
+      data: {
+        labels: LABEL_BULAN,
+        datasets: [
+          {
+            label: "Pendapatan Obat (Rp)",
+            data: series.nilai || [],
+            backgroundColor: "rgb(62 185 110)",
+            borderColor: "rgb(62 185 110)",
+            yAxisID: "y",
+          },
+          {
+            label: "Jumlah Item",
+            data: series.qty || [],
+            type: "line",
+            backgroundColor: "rgb(251 179 66)",
+            borderColor: "rgb(251 179 66)",
+            yAxisID: "y1",
+            tension: 0.1,
+          },
+        ],
+      },
+      options: {
+        responsive: false,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+            labels: { padding: 10, boxWidth: 30, color: chart_font_color },
+          },
+          tooltip: {
+            callbacks: {
+              label: function (ctx) {
+                return (
+                  ctx.dataset.label +
+                  ": " +
+                  (ctx.dataset.yAxisID === "y" ? "Rp " : "") +
+                  fmtRibuan(ctx.parsed.y)
+                );
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            ticks: { color: chart_font_color },
+            grid: { color: chart_grid_color },
+          },
+          y: {
+            type: "linear",
+            position: "left",
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: "Pendapatan (Rp)",
+              color: chart_font_color,
+            },
+            ticks: {
+              color: chart_font_color,
+              callback: function (value) {
+                return fmtRibuan(value);
+              },
+            },
+            grid: { color: chart_grid_color },
+          },
+          y1: {
+            type: "linear",
+            position: "right",
+            beginAtZero: true,
+            title: { display: true, text: "Jumlah Item", color: chart_font_color },
+            ticks: { precision: 0, color: chart_font_color },
+            grid: { drawOnChartArea: false },
+          },
+        },
+      },
+    };
+  }
+
+  let obatChart = null;
+  let obatEl = document.getElementById("chart-klinis-obat");
+  if (obatEl) {
+    let seriesObat =
+      klinisData && klinisData.obat ? klinisData.obat : { nilai: [], qty: [] };
+    obatChart = new Chart(obatEl.getContext("2d"), buildConfigObat(seriesObat));
+  }
+
   /* ===== BAR Diagnosa & Tindakan terbanyak (isi panel Assessment) =====
        Sumber: rme_soap.json_assestment. Server mengirim peringkat isi inputan:
        [{label, kode, jenis: 'tindakan'|'diagnosa'|'dokter', total}, ...].
@@ -417,10 +511,114 @@ $(document).ready(function () {
     });
   }
 
+  /* ===== BAR HORIZONTAL Obat Penyumbang Pendapatan =====
+     Sumber: rme_obat diagregasi per obat -> [{nama_obat, qty, total}], sudah
+     diurutkan menurun dan dipotong 10 teratas oleh server. */
+  const OBAT_ITEM_COLORS = [
+    "rgba(62, 185, 110, 0.75)",
+    "rgba(99, 174, 206, 0.75)",
+    "rgba(251, 179, 66, 0.75)",
+    "rgba(153, 102, 255, 0.75)",
+    "rgba(220, 92, 92, 0.75)",
+    "rgba(75, 192, 192, 0.75)",
+    "rgba(255, 159, 64, 0.75)",
+    "rgba(240, 98, 146, 0.75)",
+    "rgba(120, 144, 224, 0.75)",
+    "rgba(174, 213, 129, 0.75)",
+  ];
+
+  function obatItemList(src) {
+    return Array.isArray(src) ? src : [];
+  }
+  /* Label sumbu dipotong; nama utuh tetap muncul di tooltip lewat
+     obatItemChart.items[dataIndex]. */
+  function obatItemLabels(list) {
+    return list.map(function (r) {
+      let teks = r.nama_obat || "-";
+      return teks.length > 28 ? teks.substr(0, 27) + "..." : teks;
+    });
+  }
+  function obatItemData(list) {
+    return list.map(function (r) {
+      return Number(r.total) || 0;
+    });
+  }
+  function obatItemColors(list) {
+    return list.map(function (_, i) {
+      return OBAT_ITEM_COLORS[i % OBAT_ITEM_COLORS.length];
+    });
+  }
+
+  let obatItemChart = null;
+  let obatItemEl = document.getElementById("chart-obat-item");
+  if (obatItemEl) {
+    let listObat0 = obatItemList(
+      typeof obatItems !== "undefined" ? obatItems : [],
+    );
+    obatItemChart = new Chart(obatItemEl.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: obatItemLabels(listObat0),
+        datasets: [
+          {
+            label: "Pendapatan (Rp)",
+            data: obatItemData(listObat0),
+            backgroundColor: obatItemColors(listObat0),
+            borderColor:
+              cookie_jwd_adm_theme == "dark"
+                ? border_color_dark
+                : border_color_light,
+            borderWidth: 1,
+          },
+        ],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: false,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: {
+              color: chart_font_color,
+              callback: function (value) {
+                return fmtRibuan(value);
+              },
+            },
+            grid: { color: chart_grid_color },
+          },
+          y: {
+            ticks: { color: chart_font_color },
+            grid: { color: chart_grid_color },
+          },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: function (ctx) {
+                let it = obatItemChart ? obatItemChart.items || [] : [];
+                let row = it[ctx[0].dataIndex];
+                return row ? row.nama_obat : ctx[0].label;
+              },
+              label: function (ctx) {
+                let it = obatItemChart ? obatItemChart.items || [] : [];
+                let row = it[ctx.dataIndex];
+                let qty = row ? fmtRibuan(row.qty) : "0";
+                return "Rp " + fmtRibuan(ctx.parsed.x) + " (" + qty + " item)";
+              },
+            },
+          },
+        },
+      },
+    });
+    obatItemChart.items = listObat0;
+  }
+
   /* ===== Filter per-kartu (Tahun + Cabang) =====*/
   /* Tiap kartu punya <div class="card-filter" data-filter="<key>"> berisi*/
   /* select #filter-<key>-tahun dan #filter-<key>-cabang.*/
-  const KLINIS_KEYS = ["pendaftaran", "soap", "awal", "tindakan", "obat"];
+  const KLINIS_KEYS = ["pendaftaran", "soap", "awal", "tindakan", "obat", "obat-item"];
 
   function filterVal(key, jenis) {
     let $el = $("#filter-" + key + "-" + jenis);
@@ -480,7 +678,7 @@ $(document).ready(function () {
           return;
         }
 
-        if (key === "tindakan" || key === "obat") {
+        if (key === "tindakan") {
           if (tindakanChart) {
             let list = tindakanList(data);
             tindakanChart.data.labels = tindakanLabels(list);
@@ -488,6 +686,28 @@ $(document).ready(function () {
             tindakanChart.data.datasets[0].backgroundColor =
               tindakanColors(list);
             tindakanChart.update();
+          }
+          return;
+        }
+
+        if (key === "obat") {
+          if (obatChart) {
+            obatChart.data.datasets[0].data = data.nilai || [];
+            obatChart.data.datasets[1].data = data.qty || [];
+            obatChart.update();
+          }
+          return;
+        }
+
+        if (key === "obat-item") {
+          if (obatItemChart) {
+            let listObat = obatItemList(data);
+            obatItemChart.items = listObat;
+            obatItemChart.data.labels = obatItemLabels(listObat);
+            obatItemChart.data.datasets[0].data = obatItemData(listObat);
+            obatItemChart.data.datasets[0].backgroundColor =
+              obatItemColors(listObat);
+            obatItemChart.update();
           }
           return;
         }
@@ -579,6 +799,30 @@ $(document).ready(function () {
       });
       tindakanChart.update();
     }
+    if (obatChart) {
+      obatChart.options.scales.x.ticks.color = font_color;
+      obatChart.options.scales.x.grid.color = grid_color;
+      obatChart.options.scales.y.ticks.color = font_color;
+      obatChart.options.scales.y.grid.color = grid_color;
+      obatChart.options.scales.y.title.color = font_color;
+      obatChart.options.scales.y1.ticks.color = font_color;
+      obatChart.options.scales.y1.title.color = font_color;
+      obatChart.options.plugins.legend.labels.color = font_color;
+      obatChart.update();
+    }
+
+    if (obatItemChart) {
+      obatItemChart.options.scales.x.ticks.color = font_color;
+      obatItemChart.options.scales.x.grid.color = grid_color;
+      obatItemChart.options.scales.y.ticks.color = font_color;
+      obatItemChart.options.scales.y.grid.color = grid_color;
+      obatItemChart.data.datasets.forEach(function (ds) {
+        ds.borderColor =
+          theme_value == "dark" ? border_color_dark : border_color_light;
+      });
+      obatItemChart.update();
+    }
+
     if (rencanaChart) {
       rencanaChart.options.plugins.legend.labels.color = font_color;
       rencanaChart.data.datasets.forEach(function (ds) {
@@ -1244,6 +1488,8 @@ $(document).ready(function () {
   $(".card-year-select").on("change", function () {
     let jenis = $(this).data("kartu");
     let tahun = $(this).val();
+    /* Kartu rupiah mengirim data-prefix="Rp " dari view */
+    let prefix = $(this).attr("data-prefix") || "";
     let $card = $(this).closest(".card");
     let $nilai = $card.find(".card-title");
     let $growth = $card.find(".card-footer-left p");
@@ -1265,7 +1511,7 @@ $(document).ready(function () {
           return;
         }
 
-        $nilai.text(data.jml);
+        $nilai.text(prefix + data.jml);
         $growth.text(data.growth ? data.growth + "%" : "-");
         $icon.html(
           data.growth
