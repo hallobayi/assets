@@ -121,6 +121,22 @@ $(document).ready(function() {
 						yAxisID: 'y1',
 						type: 'line',
 						order: 1
+					},
+					{
+						/* Nilai obat resep dokter ini per hari (rme_obat) -- dipisah
+						   dari jasa supaya total pendapatan harian bisa ditelusuri. */
+						label: 'Total Obat (Rp)',
+						data: dataPendapatanHarian.obat || [],
+						backgroundColor: 'rgba(153, 102, 255, 0.15)',
+						borderColor: 'rgb(153, 102, 255)',
+						borderWidth: 2,
+						pointBackgroundColor: 'rgb(153, 102, 255)',
+						pointRadius: 3,
+						pointHoverRadius: 5,
+						tension: 0.2,
+						yAxisID: 'y1',
+						type: 'line',
+						order: 0
 					}
 				]
 			},
@@ -164,7 +180,7 @@ $(document).ready(function() {
 						beginAtZero: true,
 						title: {
 							display: true,
-							text: 'Total Jasa Dokter (Rp)'
+							text: 'Jasa Dokter & Obat (Rp)'
 						},
 						grid: {
 							drawOnChartArea: false
@@ -218,6 +234,7 @@ $(document).ready(function() {
 					barChart.data.datasets[0].data = data.count || [];
 					barChart.data.datasets[1].data = data.layanan || [];
 					barChart.data.datasets[2].data = data.nilai || [];
+					barChart.data.datasets[3].data = data.obat || [];
 					barChart.update();
 				}
 			});
@@ -415,6 +432,212 @@ $(document).ready(function() {
 
 		$('#filter-sebaran-tahun, #filter-sebaran-cabang').on('change', function() {
 			reloadSebaranRencana();
+		});
+	}
+
+	/* 5. Grafik Obat yang Diresepkan dokter login.
+	      Dua chart dari sumber yang sama (rme_obat pada pendaftaran dokter ini):
+	      - chart-obat-bulan : nilai obat per bulan (BAR) + jumlah item resep (LINE)
+	      - chart-obat-item  : peringkat obat penyumbang nilai (BAR horizontal)
+	      Keduanya berbagi filter tahun + cabang, jadi reload-nya disatukan. */
+	var ctxObatBulan = document.getElementById('chart-obat-bulan');
+	var ctxObatItem  = document.getElementById('chart-obat-item');
+
+	if (ctxObatBulan || ctxObatItem) {
+		var BULAN_DK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+			'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+		var seriesObat = Array.isArray(dataSeriesObat) ? dataSeriesObat : [];
+		var daftarObat = Array.isArray(dataObatItems) ? dataObatItems : [];
+
+		function seriObat(kolom) {
+			return seriesObat.map(function(r) { return Number(r[kolom]) || 0; });
+		}
+
+		/* Label sumbu dipotong supaya tidak menggeser area chart; nama utuh
+		   tetap tampil di tooltip lewat daftarObat. */
+		function labelObat(list) {
+			return list.map(function(r) {
+				var nama = r.nama_obat || '-';
+				return nama.length > 28 ? nama.substr(0, 27) + '...' : nama;
+			});
+		}
+
+		/* Angka ringkasan di bawah chart: total nilai + total item resep setahun. */
+		function perbaruiTotalObat(nilai, item) {
+			var totalNilai = nilai.reduce(function(a, b) { return a + b; }, 0);
+			var totalItem  = item.reduce(function(a, b) { return a + b; }, 0);
+			$('#total-nilai-obat').text('Rp ' + fmtRibuan(Math.round(totalNilai)));
+			$('#total-item-obat').text(fmtRibuan(totalItem));
+		}
+
+		var obatBulanChart = null;
+		if (ctxObatBulan) {
+			obatBulanChart = new Chart(ctxObatBulan.getContext('2d'), {
+				data: {
+					labels: BULAN_DK,
+					datasets: [
+						{
+							label: 'Nilai Obat (Rp)',
+							data: seriObat('nilai'),
+							backgroundColor: 'rgba(153, 102, 255, 0.65)',
+							borderColor: 'rgb(153, 102, 255)',
+							borderWidth: 1,
+							borderRadius: 4,
+							yAxisID: 'y',
+							type: 'bar',
+							order: 2
+						},
+						{
+							label: 'Jumlah Item Resep',
+							data: seriObat('count'),
+							backgroundColor: 'rgba(255, 99, 132, 0.15)',
+							borderColor: 'rgb(255, 99, 132)',
+							borderWidth: 2,
+							pointBackgroundColor: 'rgb(255, 99, 132)',
+							pointRadius: 3,
+							pointHoverRadius: 5,
+							tension: 0.2,
+							yAxisID: 'y1',
+							type: 'line',
+							order: 1
+						}
+					]
+				},
+				options: {
+					responsive: true,
+					maintainAspectRatio: false,
+					interaction: { mode: 'index', intersect: false },
+					scales: {
+						x: {
+							grid: { display: false }
+						},
+						y: {
+							type: 'linear',
+							position: 'left',
+							beginAtZero: true,
+							title: { display: true, text: 'Nilai Obat (Rp)' },
+							ticks: {
+								callback: function(value) {
+									return 'Rp ' + fmtRibuan(value);
+								}
+							}
+						},
+						y1: {
+							type: 'linear',
+							position: 'right',
+							beginAtZero: true,
+							grid: { drawOnChartArea: false },
+							title: { display: true, text: 'Jumlah Item Resep' },
+							ticks: { precision: 0 }
+						}
+					},
+					plugins: {
+						legend: {
+							position: 'top',
+							labels: { usePointStyle: true, padding: 15 }
+						},
+						tooltip: {
+							callbacks: {
+								label: function(context) {
+									var label = context.dataset.label || '';
+									var value = context.parsed.y || 0;
+									if (context.dataset.yAxisID === 'y') {
+										return label + ': Rp ' + fmtRibuan(value);
+									}
+									return label + ': ' + fmtRibuan(value);
+								}
+							}
+						}
+					}
+				}
+			});
+
+			perbaruiTotalObat(seriObat('nilai'), seriObat('count'));
+		}
+
+		var obatItemChart = null;
+		if (ctxObatItem) {
+			obatItemChart = new Chart(ctxObatItem.getContext('2d'), {
+				type: 'bar',
+				data: {
+					labels: labelObat(daftarObat),
+					datasets: [{
+						label: 'Nilai Obat (Rp)',
+						data: daftarObat.map(function(r) { return Number(r.total) || 0; }),
+						backgroundColor: 'rgba(75, 192, 192, 0.7)',
+						borderColor: 'rgb(75, 192, 192)',
+						borderWidth: 1,
+						borderRadius: 4
+					}]
+				},
+				options: {
+					indexAxis: 'y',
+					responsive: true,
+					maintainAspectRatio: false,
+					scales: {
+						x: {
+							beginAtZero: true,
+							ticks: {
+								callback: function(value) {
+									return 'Rp ' + fmtRibuan(value);
+								}
+							}
+						},
+						y: {
+							grid: { display: false },
+							ticks: { font: { size: 11 } }
+						}
+					},
+					plugins: {
+						legend: { display: false },
+						tooltip: {
+							callbacks: {
+								title: function(items) {
+									var idx = items[0].dataIndex;
+									return (daftarObat[idx] && daftarObat[idx].nama_obat) || '-';
+								},
+								label: function(context) {
+									var row = daftarObat[context.dataIndex] || {};
+									var qty = Number(row.qty) || 0;
+									return [
+										'Nilai: Rp ' + fmtRibuan(context.parsed.x || 0),
+										'Jumlah: ' + fmtRibuan(qty) + ' unit'
+									];
+								}
+							}
+						}
+					}
+				}
+			});
+		}
+
+		function reloadObat() {
+			var tahun  = $('#filter-obat-tahun').val();
+			var cabang = $('#filter-obat-cabang').val();
+			var query  = '&tahun=' + encodeURIComponent(tahun) + '&cabang=' + encodeURIComponent(cabang);
+
+			$.get(obatEndpoint + '?jenis=bulan' + query, function(resp) {
+				var data = typeof resp === 'string' ? JSON.parse(resp) : resp;
+				if (!data || !obatBulanChart) return;
+				obatBulanChart.data.datasets[0].data = data.nilai || [];
+				obatBulanChart.data.datasets[1].data = data.count || [];
+				obatBulanChart.update();
+				perbaruiTotalObat(data.nilai || [], data.count || []);
+			});
+
+			$.get(obatEndpoint + '?jenis=item' + query, function(resp) {
+				var data = typeof resp === 'string' ? JSON.parse(resp) : resp;
+				if (!Array.isArray(data) || !obatItemChart) return;
+				daftarObat = data;
+				obatItemChart.data.labels = labelObat(data);
+				obatItemChart.data.datasets[0].data = data.map(function(r) { return Number(r.total) || 0; });
+				obatItemChart.update();
+			});
+		}
+
+		$('#filter-obat-tahun, #filter-obat-cabang').on('change', function() {
+			reloadObat();
 		});
 	}
 });
