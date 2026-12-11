@@ -2109,6 +2109,29 @@ jQuery(document).ready(function () {
     loadRiwayatPendaftaran(riwayatPaging.nomor_rm, page);
   });
 
+  /* ===== SOAP: pengingat resep obat (#soapResepReminder) =====
+     Server hanya merender pengingat bila belum ada obat. Halaman bisa basi
+     (obat diinput di tab lain / kembali lewat tombol Back), jadi jumlah resep
+     dicek ulang saat halaman tampil lagi dan pengingat disembunyikan bila > 0. */
+  (function initSoapResepReminder() {
+    var el = document.getElementById("soapResepReminder");
+    if (!el) return;
+
+    function cek() {
+      if (el.classList.contains("d-none")) return;
+      $.getJSON(el.getAttribute("data-url")).done(function (res) {
+        if (res && parseInt(res.jumlah, 10) > 0) el.classList.add("d-none");
+      });
+    }
+
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted) cek(); /* dipulihkan dari bfcache (tombol Back) */
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") cek();
+    });
+  })();
+
   /* ===== SOAP: navigasi scroll (pengganti tab) ===== */
   (function initSoapScrollNav() {
     var $scroll = $("#soapScroll");
