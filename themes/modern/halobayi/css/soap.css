@@ -124,3 +124,17 @@
 .soap-quicknav-side > a {
     align-self: center;
 }
+
+/* Wrapper sticky: quick-nav + kartu pengingat resep melayang bersama saat scroll.
+   Sticky dipindah dari .soap-quicknav-side ke wrapper agar keduanya tidak bertumpuk. */
+.soap-quicknav-sticky {
+    position: sticky;
+    top: 118px;
+    z-index: 7;
+    margin-bottom: .75rem;
+}
+
+.soap-quicknav-sticky > .soap-quicknav-side {
+    position: static;
+    margin-bottom: .5rem;
+}
