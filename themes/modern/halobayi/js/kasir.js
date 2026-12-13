@@ -267,6 +267,18 @@ $(document).ready(function() {
         });
     }
 
+    /* `max` ditulis sekali saat halaman dirender. Kalau halaman dibiarkan
+       terbuka, batas "sekarang" itu ikut membeku sehingga jam setelah halaman
+       dibuka tidak bisa dipilih. Segarkan setiap kali field disentuh. */
+    $("#tgl_bayar").on("focus click", function() {
+        var d = new Date();
+        $(this).attr("max", d.getFullYear() + "-"
+            + ("0" + (d.getMonth() + 1)).slice(-2) + "-"
+            + ("0" + d.getDate()).slice(-2) + "T"
+            + ("0" + d.getHours()).slice(-2) + ":"
+            + ("0" + d.getMinutes()).slice(-2));
+    });
+
     $("#tgl_bayar").on("change", segarkanNomorTagihan);
 
     /* Pilihan setelah tagihan lunas: cetak nota (PDF) atau kirim nota ke WhatsApp pasien*/
