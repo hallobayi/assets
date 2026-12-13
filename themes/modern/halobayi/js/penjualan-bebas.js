@@ -456,6 +456,7 @@ $(document).ready(function() {
         var idPasien = parseInt($('#id_pasien').val(), 10) || 0;
         var diskon = parseInt(String($('#diskon').val()).replace(/[^0-9]/g, '')) || 0;
         var kodeCabang = $('#kode_cabang').val() || 'BU';
+        var idCaraBayar = $('#id_carabayar_detail').val() || '';
 
         var items = keranjang.map(function(item) {
             return {
@@ -473,13 +474,24 @@ $(document).ready(function() {
             nama_customer: namaCustomer,
             id_pasien: idPasien,
             diskon: diskon,
-            kode_cabang: kodeCabang
+            kode_cabang: kodeCabang,
+            id_carabayar_detail: idCaraBayar
         };
         $.extend(requestData, getCsrfData());
 
+        // Cara bayar ikut ditampilkan di dialog: nilai inilah yang tercetak
+        // di nota, dan salah pilih penjamin tidak bisa diperbaiki setelah nota
+        // terbit (snapshot nota menyimpan nilai saat transaksi).
+        var namaCaraBayar = idCaraBayar !== ''
+            ? String($('#id_carabayar_detail option:selected').text()).trim()
+            : '';
+
         Swal.fire({
             title: 'Proses Pembayaran',
-            text: 'Apakah Anda yakin ingin memproses pembayaran ini?',
+            html: 'Apakah Anda yakin ingin memproses pembayaran ini?'
+                + (namaCaraBayar !== ''
+                    ? '<br><br>Cara bayar: <b>' + escHtml(namaCaraBayar) + '</b>'
+                    : ''),
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#3085d6',
@@ -504,7 +516,9 @@ $(document).ready(function() {
                     if (response.status) {
                         Swal.fire({
                             title: 'Berhasil!',
-                            html: 'Pembayaran berhasil.<br>No. Nota: <b>' + escHtml(response.no_invoice) + '</b><br>Total: ' + rupiah(response.total_dibayar),
+                            html: 'Pembayaran berhasil.<br>No. Nota: <b>' + escHtml(response.no_invoice) + '</b>'
+                                + '<br>Cara bayar: ' + escHtml(response.cara_bayar || '-')
+                                + '<br>Total: ' + rupiah(response.total_dibayar),
                             icon: 'success',
                             showCancelButton: true,
                             confirmButtonColor: '#3085d6',

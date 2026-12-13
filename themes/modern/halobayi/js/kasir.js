@@ -468,6 +468,10 @@ $(document).ready(function() {
         var diskonKlinik = $("#diskonKlinikKalkulasi").val() || 0;
         var diskonDokter = $("#diskonDokterKalkulasi").val() || 0;
         var tglBayar = $("#tgl_bayar").val() || '';
+        /* Cara bayar yang dipilih kasir (dropdown di tabel tagihan). Bila
+           dropdown terkunci karena role tidak berhak, nilainya tetap yang
+           tercatat sehingga server tidak menganggapnya sebagai koreksi. */
+        var caraBayar = $("#id_carabayar_detail").val() || '';
 
         var csrfName = $('.csrf_token').attr('name');
         var csrfHash = $('.csrf_token').val();
@@ -477,16 +481,37 @@ $(document).ready(function() {
             id_pasien: id_pasien,
             diskonKlinik: diskonKlinik,
             diskonDokter: diskonDokter,
-            tgl_bayar: tglBayar
+            tgl_bayar: tglBayar,
+            id_carabayar_detail: caraBayar
         };
         requestData[csrfName] = csrfHash;
 
         /* Pendaftaran sudah lunas tetapi ada item baru: beri konteks bahwa
            yang dibayar hanya tagihan tambahan, bukan seluruh tagihan. */
         var pesanKonfirmasi = "Apakah Anda yakin ingin memproses pembayaran ini?";
+
         if (tagihanState.status_bayar === 'lunas' && tagihanState.jumlah_terbayar > 0) {
             pesanKonfirmasi = "Pendaftaran ini sudah pernah dibayar. Yang diproses sekarang hanya "
                 + tagihanState.jumlah_belum + " item baru sebesar " + rupiah(tagihanState.belum) + ".";
+        }
+
+        /* Cara bayar (penjamin) selalu ditampilkan di dialog: kasir harus
+           melihat atas nama apa pembayaran ini dicatat SEBELUM menyimpan,
+           termasuk saat dropdown-nya terkunci karena role tidak berhak
+           mengubahnya. Karena itu status disabled sengaja tidak dicek. */
+        var caraBayarEl = $("#id_carabayar_detail");
+        var namaCaraBayar = "";
+        if (caraBayarEl.length) {
+            namaCaraBayar = caraBayarEl.find("option:selected").text().trim();
+        }
+        if (namaCaraBayar === "") {
+            /* Halaman tanpa dropdown cara bayar hanya menyimpan kodenya
+               (mis. "tunai"); tetap tampilkan supaya informasinya tidak
+               hilang dari dialog. Kode ditulis kapital seperti di tabel. */
+            namaCaraBayar = String($("#kode_carabayar_hidden").val() || "").trim().toUpperCase();
+        }
+        if (namaCaraBayar !== "") {
+            pesanKonfirmasi += "\n\nCara bayar: " + namaCaraBayar;
         }
 
         /* Tanggal bayar boleh mundur (backdate). Tampilkan di dialog supaya
