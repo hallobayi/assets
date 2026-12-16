@@ -90,7 +90,8 @@ jQuery(document).ready(function ($) {
             {
                 data: 'nama_layanan',
                 render: function (data) {
-                    return '<span class="badge bg-info text-dark">' + (data || '-') + '</span>';
+                    /* Bisa berisi beberapa tindakan lab, jadi badge boleh turun baris */
+                    return '<span class="badge bg-info text-dark text-wrap text-start">' + (data || '-') + '</span>';
                 }
             },
             {
@@ -200,7 +201,7 @@ jQuery(document).ready(function ($) {
             infoEmpty:      'Menampilkan 0 sampai 0 dari 0 pasien',
             infoFiltered:   '(disaring dari _MAX_ total pasien)',
             zeroRecords:    'Tidak ditemukan data pasien yang sesuai',
-            emptyTable:     'Belum ada data pasien di tabel pendaftaran',
+            emptyTable:     'Belum ada order tindakan lab',
             paginate: {
                 first:    'Awal',
                 last:     'Akhir',
@@ -321,5 +322,12 @@ jQuery(document).ready(function ($) {
             $icon.removeClass('fa-spin');
             $btn.removeClass('disabled').prop('disabled', false);
         }, false);
+    });
+
+    /* ================================================================
+     * Order lab baru (Sockudo topic 'lab') — tabel ikut diperbarui
+     * ================================================================ */
+    document.addEventListener('sockudo:lab-baru', function () {
+        table.ajax.reload(null, false);
     });
 });
