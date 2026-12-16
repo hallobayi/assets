@@ -21,8 +21,8 @@ $().ready(function(){
     });
 
     var rupiahTotal = document.getElementById('field-total');
-    $('#field-jasa_klinik').change(function(){
-        rupiahTotal.value = parseInt(rupiahDokter.value) + parseInt(rupiahKlinik.value);
+    $('#field-jasa_dokter, #field-jasa_klinik').on('input change', function(){
+        rupiahTotal.value = (parseInt(rupiahDokter.value) || 0) + (parseInt(rupiahKlinik.value) || 0);
     });
 
 });
