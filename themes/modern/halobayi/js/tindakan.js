@@ -2290,6 +2290,9 @@ jQuery(document).ready(function () {
       var $kode = $(modalEl).find("#icdTambahKode");
       if (!$kode.length || typeof $kode.typeahead !== "function") return;
 
+      var timerKetik = null,
+        xhrAktif = null;
+
       $kode
         .typeahead(
           {
@@ -2312,22 +2315,32 @@ jQuery(document).ready(function () {
               },
             },
             source: function (query, processSync, processAsync) {
-              return $.ajax({
-                url: urlTypeahead(kelompokTerpilih()),
-                dataType: "json",
-                type: "POST",
-                data: { max_rows: 15, q: query, csrf_test_name: tokenHash },
-                beforeSend: function (xhr) {
-                  xhr.setRequestHeader("X-CSRF-TOKEN", tokenHash);
-                },
-                success: function (data) {
-                  var hasil = [];
-                  (data || []).forEach(function (row) {
-                    hasil.push({ kode: row.kode, nama: row.nama });
-                  });
-                  return processAsync(hasil);
-                },
-              });
+              /* Debounce + batalkan request lama, sama dengan sumberIcd di app.js. */
+              if (timerKetik) clearTimeout(timerKetik);
+              if (xhrAktif && xhrAktif.readyState !== 4) xhrAktif.abort();
+              timerKetik = setTimeout(function () {
+                xhrAktif = $.ajax({
+                  url: urlTypeahead(kelompokTerpilih()),
+                  dataType: "json",
+                  type: "POST",
+                  timeout: 15000,
+                  data: { q: query, csrf_test_name: tokenHash },
+                  beforeSend: function (xhr) {
+                    xhr.setRequestHeader("X-CSRF-TOKEN", tokenHash);
+                  },
+                  success: function (data) {
+                    var hasil = [];
+                    (data || []).forEach(function (row) {
+                      hasil.push({ kode: row.kode, nama: row.nama });
+                    });
+                    processAsync(hasil);
+                  },
+                  /* Tanpa ini ikon loading berputar terus saat request gagal. */
+                  error: function (xhr, status) {
+                    if (status !== "abort") processAsync([]);
+                  },
+                });
+              }, 300);
             },
           }
         )

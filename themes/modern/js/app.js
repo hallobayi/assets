@@ -368,6 +368,53 @@ $(function () {
     return date;
   };
 
+  /* Sumber data typeahead ICD 9 / ICD 10. Debounce + batalkan request
+     sebelumnya, alasannya sama dengan initTypeaheadPasien: tanpa ini tiap
+     ketukan jadi satu request yang mengantre di session lock.
+     `kolomNama` = nama properti datum yang dibaca handler onSelected. */
+  function sumberIcd(url, kolomNama) {
+    var timerKetik = null,
+      xhrAktif = null;
+
+    return function (query, processSync, processAsync) {
+      if (timerKetik) clearTimeout(timerKetik);
+      if (xhrAktif && xhrAktif.readyState !== 4) xhrAktif.abort();
+      timerKetik = setTimeout(function () {
+        xhrAktif = $.ajax({
+          url: base_url + url,
+          dataType: "json",
+          type: "POST",
+          timeout: 15000,
+          data: {
+            q: query,
+            csrf_test_name:
+              tokenHash /* source: https://stackoverflow.com/a/50541928*/,
+          },
+          beforeSend: function (xhr) {
+            xhr.setRequestHeader("X-CSRF-Token", tokenHash);
+          },
+          success: function (data) {
+            processAsync(
+              $.map(data || [], function (row) {
+                var datum = {
+                  id: row.kode,
+                  value: row.kode + " - " + row.nama,
+                };
+                datum[kolomNama] = row.nama;
+                return datum;
+              }),
+            );
+          },
+          /* Tanpa ini request yang gagal membuat ikon loading berputar terus:
+             sLoading baru dilepas saat processAsync dipanggil. */
+          error: function (xhr, status) {
+            if (status !== "abort") processAsync([]);
+          },
+        });
+      }, 300);
+    };
+  }
+
   /* source: https://stackoverflow.com/a/30340490*/
   $(".diagnosa")
     .typeahead(
@@ -390,36 +437,7 @@ $(function () {
             return "<div>" + item.value + "</div>";
           },
         },
-        source: function (query, processSync, processAsync) {
-          /* processSync(['This suggestion appears immediately', 'This one too']);*/
-          return $.ajax({
-            url: base_url + "master/rekammedis/icd10-typeahead",
-            dataType: "json",
-            type: "POST",
-            data: {
-              max_rows: 15,
-              q: query,
-              csrf_test_name:
-                tokenHash /* source: https://stackoverflow.com/a/50541928*/,
-            },
-            beforeSend: function (xhr) {
-              xhr.setRequestHeader("X-CSRF-Token", tokenHash);
-            },
-            success: function (data) {
-              var return_list = [],
-                i = data.length;
-              while (i--) {
-                return_list[i] = {
-                  id: data[i].kode,
-                  value: data[i].kode + " - " + data[i].nama,
-                  nama_diagnosa: data[i].nama,
-                };
-              }
-              /* in this example, json is simply an array of strings*/
-              return processAsync(return_list);
-            },
-          });
-        },
+        source: sumberIcd("master/rekammedis/icd10-typeahead", "nama_diagnosa"),
       },
     )
     .on("typeahead:selected", onSelectedDiagnosa)
@@ -458,36 +476,7 @@ $(function () {
             return "<div>" + item.value + "</div>";
           },
         },
-        source: function (query, processSync, processAsync) {
-          /* processSync(['This suggestion appears immediately', 'This one too']);*/
-          return $.ajax({
-            url: base_url + "master/rekammedis/icd9-typeahead",
-            dataType: "json",
-            type: "POST",
-            data: {
-              max_rows: 15,
-              q: query,
-              csrf_test_name:
-                tokenHash /* source: https://stackoverflow.com/a/50541928*/,
-            },
-            beforeSend: function (xhr) {
-              xhr.setRequestHeader("X-CSRF-Token", tokenHash);
-            },
-            success: function (data) {
-              var return_list = [],
-                i = data.length;
-              while (i--) {
-                return_list[i] = {
-                  id: data[i].kode,
-                  value: data[i].kode + " - " + data[i].nama,
-                  nama_tindakan: data[i].nama,
-                };
-              }
-              /* in this example, json is simply an array of strings*/
-              return processAsync(return_list);
-            },
-          });
-        },
+        source: sumberIcd("master/rekammedis/icd9-typeahead", "nama_tindakan"),
       },
     )
     .on("typeahead:selected", onSelectedTindakan)
