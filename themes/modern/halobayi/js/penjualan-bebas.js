@@ -173,7 +173,8 @@ $(document).ready(function() {
                             // -> keranjang berharga 0 dan nota tercetak Rp 0.
                             harga: Math.round(Number(item.harga_jual_satuan) || 0),
                             satuan: item.nama_satuan || '-',
-                            stok: Math.round(Number(item.stok_berjalan) || 0)
+                            stok: Math.round(Number(item.stok_berjalan) || 0),
+                            foto: item.foto_url
                         };
                     })
                 };
@@ -191,6 +192,19 @@ $(document).ready(function() {
             'Harga: ' + rupiah(data.harga) + ', Stok: ' + data.stok +
             ' ' + escHtml(data.satuan)
         );
+
+        // Foto obat di bawah info; diganti gambar pengganti bila obat belum
+        // punya foto atau berkasnya hilang di server (sekali saja).
+        var fotoKosong = baseUrl + 'images/foto/noimage.png';
+        $('<img>', {
+            alt: 'Foto ' + data.nama,
+            width: 100,
+            height: 100,
+            'class': 'd-block rounded border my-1'
+        }).css('object-fit', 'cover').one('error', function() {
+            this.src = fotoKosong;
+        }).attr('src', data.foto || fotoKosong).appendTo('#obat-stok');
+
         $('#obat-qty').val(1).focus();
     });
 

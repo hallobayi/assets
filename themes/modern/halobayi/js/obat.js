@@ -308,7 +308,25 @@ var stokBerjalan = parseFloat(aoData["stok_berjalan"]) || 0;
         templates: {
           empty: ['<div class="empty">Data Obat Tidak Ada!</div>'].join("\n"),
           suggestion: function (item) {
-            return "<div>" + item.value + "</div>";
+            /* Teks dibungkus satu <span>: highlight memecahnya jadi beberapa
+               node, yang tanpa pembungkus akan terpisah oleh gap flex. */
+            var $foto = $("<img>", {
+              src: item.foto_url,
+              alt: "",
+              width: 40,
+              height: 40,
+              class: "rounded border flex-shrink-0",
+            })
+              .css("object-fit", "cover")
+              /* Berkas foto hilang di server: pakai gambar pengganti (sekali saja). */
+              .one("error", function () {
+                this.src = base_url + "images/foto/noimage.png";
+              });
+
+            return $("<div>", { class: "d-flex align-items-center gap-2" }).append(
+              $foto,
+              $("<span>").text(item.value),
+            );
           },
         },
         source: function (query, processSync, processAsync) {
@@ -343,6 +361,7 @@ var stokBerjalan = parseFloat(aoData["stok_berjalan"]) || 0;
                   id_satuan: data[i].id_satuan,
                   nama_satuan: data[i].nama_satuan,
                   harga_jual_obat: data[i].harga_jual_satuan,
+                  foto_url: data[i].foto_url,
                 };
               }
               /* in this example, json is simply an array of strings*/
