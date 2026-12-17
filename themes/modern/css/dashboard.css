@@ -3,6 +3,10 @@
     justify-content: space-between;
 }
 
+.card-stats > .d-flex {
+    width: 100%;
+}
+
 .card-stats .icon {
     border-radius: 50%;
     width: 40px;
@@ -45,10 +49,24 @@ p {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
     background: #FFFFFF;
     border: 0;
     padding: 15px 30px 15px;
     font-weight: normal;
+}
+
+/* Filter per-kartu (Tahun + Cabang) di dalam card-header */
+.dashboard .card-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dashboard .card-filter .form-select {
+    width: auto;
+    min-width: 110px;
 }
 
 .dashboard .card-header .card-title {
@@ -167,4 +185,24 @@ table th {
 
 .module .panel-body .panel-thumb:hover .desc {
     opacity: 1;
+}
+
+/* Dropdown tahun di footer kartu statistik (Total Tindakan) */
+.dashboard .card-footer-right .card-year-select {
+    width: auto;
+    padding: 1px 24px 1px 8px;
+    font-size: 85%;
+    line-height: 1.4;
+    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.2);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    background-position: right 6px center;
+    background-size: 12px 9px;
+    border: none;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.dashboard .card-footer-right .card-year-select option {
+    color: #212529;
 }
