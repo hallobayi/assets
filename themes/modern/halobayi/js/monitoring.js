@@ -131,12 +131,15 @@ jQuery(document).ready(function () {
             tambahBaris(body, kolom, 'td', function (k) { return format(d[k.field], k.tipe); });
         });
 
-        tambahBaris(tabel.createTFoot(), kolom, 'th', function (k, i) {
-            if (k.total) {
-                return format(data.reduce(function (n, d) { return n + Number(d[k.field] || 0); }, 0), k.tipe);
-            }
-            return i === 0 ? 'Total' : '';
-        });
+        /* Baris total hanya bila ada kolom yang dijumlahkan. */
+        if (kolom.some(function (k) { return k.total; })) {
+            tambahBaris(tabel.createTFoot(), kolom, 'th', function (k, i) {
+                if (k.total) {
+                    return format(data.reduce(function (n, d) { return n + Number(d[k.field] || 0); }, 0), k.tipe);
+                }
+                return i === 0 ? 'Total' : '';
+            });
+        }
         wadah.textContent = '';
         wadah.appendChild(tabel);
     }
