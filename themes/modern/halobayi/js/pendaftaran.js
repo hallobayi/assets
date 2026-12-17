@@ -385,107 +385,110 @@ jQuery(document).ready(function () {
     });
   }
 
-  function set_cabang($elm, url) {
-    let $next_option = "";
-    let $cabangDokter = "";
-    let urlCabang = "";
-    const value = $elm.val();
+  /* Form pendaftaran: Lokasi -> Dokter -> Jadwal. Halaman list juga memakai
+     .cabang sebagai filter, tapi tidak punya dropdown dokter dan jadwal. */
+  const $nikDokter = $(".nik_dokter");
+  const $jadwalDokter = $(".jadwal_dokter");
+  let requestDokter = null;
+  let requestJadwal = null;
 
-    if ($elm.hasClass("cabang")) {
-      $cabangDokter = $(".nik_dokter").prop("disabled", true);
-      $next_option = $(".nik_dokter");
-      urlCabang =
-        "master/dokter/ajaxCabangDokter?kode_cabang=" + value + "&nik=" + null;
-    }
-
-    if (!$next_option || !$cabangDokter) {
-      return false;
-    }
-
-    $spinner = $(
-      '<div class="spinner-border spinner-border-md" role="status" style="width: 1.5rem; height: 1.5rem; position:absolute; right: -27px; top:5px"></div>',
+  function getCabangDokter(kodeCabang, nik) {
+    return $.getJSON(
+      base_url +
+        "master/dokter/ajaxCabangDokter?kode_cabang=" +
+        encodeURIComponent(kodeCabang) +
+        "&nik=" +
+        encodeURIComponent(nik || ""),
     );
-
-    $wrapper = $("<div>").css("position", "relative");
-    $wrapper.insertAfter($next_option);
-    $wrapper.append($spinner);
-
-    $.getJSON(base_url + urlCabang, function (data) {
-      console.log("ff");
-      new_options = generate_options(data.nama_dokter); /*console.log(data.nama_dokter);*/
-      $cabangDokter.each(function (i, elm) {
-        $elm = $(elm);
-        teks = "-- Pilih Cabang --";
-        if ($elm.hasClass("nik_dokter")) {
-          teks = "-- Pilih Dokter --";
-        }
-
-        if (i == 0) {
-          $elm.prop("disabled", false);
-        }
-        $elm
-          .empty()
-          .append(new_options)
-          .prepend('<option value="">' + teks + "</option>")
-          .val("");
-        $wrapper.remove();
-      });
-    });
   }
 
-  function set_jadwal($elm, url) {
-    let $next_option = "";
-    let $jadwalDokter = "";
-    let urlCabang = "";
-    const value = $elm.val();
-    const valueCabang = $(".cabang").val();
+  /* Ganti isi dropdown; tanpa opsi, dropdown dikunci dan teks jadi keterangan.
+     select2 menampilkan placeholder-nya, bukan teks option kosong. */
+  function isi_dropdown($elm, teks, opsi) {
+    const select2 = $elm.data("select2");
+    if (select2 && select2.selection.placeholder) {
+      select2.selection.placeholder.text = teks;
+    }
+    $elm
+      .empty()
+      .append(opsi || "")
+      .prepend($("<option>").val("").text(teks))
+      .val("")
+      .prop("disabled", !opsi)
+      .trigger("change.select2");
+  }
 
-    if ($elm.hasClass("nik_dokter")) {
-      $jadwalDokter = $(".jadwal_dokter").prop("disabled", true);
-      $next_option = $(".jadwal_dokter");
-      urlCabang =
-        "master/dokter/ajaxCabangDokter?kode_cabang=" +
-        valueCabang +
-        "&nik=" +
-        value;
+  function set_cabang() {
+    if (!$nikDokter.length) return;
+
+    /* Dokter yang login: pilihannya tetap dirinya sendiri di semua lokasi*/
+    if ($nikDokter.data("kunci") == 1) {
+      $nikDokter.prop("disabled", false);
+      set_jadwal();
+      return;
     }
 
-    if (!$next_option || !$jadwalDokter) {
-      return false;
-    }
-
-    $spinner = $(
-      '<div class="spinner-border spinner-border-md" role="status" style="width: 1.5rem; height: 1.5rem; position:absolute; right: -27px; top:5px"></div>',
+    const kodeCabang = $("#cabang").val();
+    requestDokter = null;
+    isi_dropdown(
+      $nikDokter,
+      kodeCabang ? "Memuat dokter..." : "-- Pilih Lokasi Dahulu --",
     );
+    set_jadwal();
+    if (!kodeCabang) return;
 
-    $wrapper = $("<div>").css("position", "relative");
-    $wrapper.insertAfter($next_option);
-    $wrapper.append($spinner);
-
-    $.getJSON(base_url + urlCabang, function (data) {
-      console.log("ff");
-      new_options = generate_options(data.jadwal_dokter); /*console.log(data.nama_dokter);*/
-      $jadwalDokter.each(function (i, elm) {
-        $elm = $(elm);
-        teks = "-- Pilih Dokter --";
-        if ($elm.hasClass("jadwal_dokter")) {
-          teks = "-- Pilih Jadwal --";
-        }
-
-        if (i == 0) {
-          $elm.prop("disabled", false);
-        }
-        $elm
-          .empty()
-          .append(new_options)
-          .prepend('<option value="">' + teks + "</option>")
-          .val("");
-        $wrapper.remove();
+    /* Jawaban untuk pilihan sebelumnya tidak boleh menimpa pilihan baru*/
+    const request = getCabangDokter(kodeCabang);
+    requestDokter = request;
+    request
+      .done(function (data) {
+        if (requestDokter !== request) return;
+        const opsi = generate_options(data.nama_dokter);
+        isi_dropdown(
+          $nikDokter,
+          opsi
+            ? "-- Pilih Dokter --"
+            : "Tidak ada dokter dengan jadwal hari ini di lokasi ini",
+          opsi,
+        );
+      })
+      .fail(function () {
+        if (requestDokter !== request) return;
+        isi_dropdown($nikDokter, "Dokter gagal dimuat, pilih ulang lokasi");
       });
+  }
 
-      /* enable kode hari*/
-      $("#kode_hari_mesin").val(data.kode_hari_mesin);
-    });
+  function set_jadwal() {
+    const kodeCabang = $("#cabang").val();
+    const nik = $nikDokter.val();
+
+    requestJadwal = null;
+    $("#kode_hari_mesin").val("");
+    if (!kodeCabang || !nik) {
+      isi_dropdown($jadwalDokter, "-- Pilih Dokter Dahulu --");
+      return;
+    }
+    isi_dropdown($jadwalDokter, "Memuat jadwal...");
+
+    const request = getCabangDokter(kodeCabang, nik);
+    requestJadwal = request;
+    request
+      .done(function (data) {
+        if (requestJadwal !== request) return;
+        const opsi = generate_options(data.jadwal_dokter);
+        isi_dropdown(
+          $jadwalDokter,
+          opsi ? "-- Pilih Jadwal --" : "Tidak ada jadwal hari ini di lokasi ini",
+          opsi,
+        );
+
+        /* enable kode hari*/
+        $("#kode_hari_mesin").val(data.kode_hari_mesin || "");
+      })
+      .fail(function () {
+        if (requestJadwal !== request) return;
+        isi_dropdown($jadwalDokter, "Jadwal gagal dimuat, pilih ulang dokter");
+      });
   }
 
   function set_hiddenKolom($elm, url) {
@@ -590,10 +593,10 @@ jQuery(document).ready(function () {
     set_caraMasuk($(this));
   });
   $(".cabang").change(function () {
-    set_cabang($(this));
+    set_cabang();
   });
-  $(".nik_dokter").change(function () {
-    set_jadwal($(this));
+  $nikDokter.change(function () {
+    set_jadwal();
   });
   $(".jenis_periksa").change(function () {
     set_hiddenKolom($(this));
@@ -985,6 +988,9 @@ jQuery(document).ready(function () {
       $("#nik").val("");
     }
   });
+
+  /* Lokasi sudah terpilih saat form dibuka*/
+  set_cabang();
 
   /* source: https://stackoverflow.com/a/19540313*/
   function onSelectedNamaDokter($e, datum) {
