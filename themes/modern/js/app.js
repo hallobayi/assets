@@ -249,6 +249,11 @@ $(function () {
     });
   }
 
+  /* Nomor RM terisi tanpa typeahead (draf form pendaftaran dipulihkan)*/
+  $(".no_rm").on("riwayat:muat", function () {
+    muatRiwayatPendaftaran($(this).data("riwayat-target"), $(this).val());
+  });
+
   /* Show Popup Pasien New*/
   $("body").delegate(".tambah-pasien", "click", function (e) {
     e.preventDefault();

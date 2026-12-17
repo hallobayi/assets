@@ -338,7 +338,7 @@ jQuery(document).ready(function () {
     return options;
   }
 
-  function set_caraMasuk($elm, url) {
+  function set_caraMasuk($elm, terpilih) {
     let $next_option = "";
     let $caraMasuk = "";
     let urlCaraMasuk = "";
@@ -379,7 +379,8 @@ jQuery(document).ready(function () {
           .empty()
           .append(new_options)
           .prepend('<option value="">' + teks + "</option>")
-          .val("");
+          .val(terpilih || "")
+          .trigger("change.select2");
         $wrapper.remove();
       });
     });
@@ -400,6 +401,19 @@ jQuery(document).ready(function () {
         "&nik=" +
         encodeURIComponent(nik || ""),
     );
+  }
+
+  /* Pilih ulang nilai old() setelah submit gagal. Sekali pakai: bila petugas
+     lalu mengganti lokasi/dokter, pilihan lama tidak boleh muncul lagi.*/
+  function pilih_lama($elm) {
+    const nilai = $elm.attr("data-terpilih");
+    $elm.removeAttr("data-terpilih");
+    if (!nilai) return;
+
+    const ada = $elm.find("option").filter(function () {
+      return this.value === nilai;
+    }).length;
+    if (ada) $elm.val(nilai).trigger("change.select2");
   }
 
   /* Ganti isi dropdown; tanpa opsi, dropdown dikunci dan teks jadi keterangan.
@@ -451,6 +465,8 @@ jQuery(document).ready(function () {
             : "Tidak ada dokter dengan jadwal hari ini di lokasi ini",
           opsi,
         );
+        pilih_lama($nikDokter);
+        if ($nikDokter.val()) set_jadwal();
       })
       .fail(function () {
         if (requestDokter !== request) return;
@@ -481,6 +497,7 @@ jQuery(document).ready(function () {
           opsi ? "-- Pilih Jadwal --" : "Tidak ada jadwal hari ini di lokasi ini",
           opsi,
         );
+        pilih_lama($jadwalDokter);
 
         /* enable kode hari*/
         $("#kode_hari_mesin").val(data.kode_hari_mesin || "");
@@ -797,91 +814,82 @@ jQuery(document).ready(function () {
     toggle: true,
   });
 
-  $("form#daftarOnsite").submit(function (e) {
-    e.preventDefault();
+  /* Submit biasa (bukan AJAX): server membalas redirect. Gagal -> kembali ke
+     form dengan old(), berhasil -> #pendaftaran-tersimpan di bawah.*/
+  const $formDaftar = $("form#daftarOnsite");
+  const draf = $formDaftar.length ? FormDraft.buat($formDaftar) : null;
+  let terkirim = false;
 
-    /* const formData = $(this).serialize();*/
-    const formData = new FormData(this); /* Get form data*/
-
-    fetch(base_url + "pendaftaran/create", {
-      method: "POST",
-      body: formData,
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Harap Refresh Halaman Ini Kembali!");
-        }
-        return response.json(); /* or response.text() if not JSON*/
-      })
-      .then((response) => {
-        console.log(response);
-        if (response.status === "success") {
-          /* URL tujuan setelah hitung mundur (tindakan dokter / evaluasi awal)*/
-          const urlTindakan = response.no_reg
-            ? base_url +
-              "tindakandokter/add?no_reg=" +
-              encodeURIComponent(response.no_reg) +
-              "&form=evaluasi-awal"
-            : null;
-          const detikMundur = 5; /* durasi hitung mundur (detik)*/
-          let timerInterval;
-
-          Swal.fire({
-            title: "Pasien Berhasil Disimpan!",
-            html: urlTindakan
-              ? 'Otomatis diarahkan ke <b>Tindakan Dokter</b> dalam <b class="sisa-detik">' +
-                detikMundur +
-                "</b> detik.<br>Atau pilih langkah lain di bawah."
-              : "Pilih Langkah Selanjutnya..",
-            icon: "success",
-            timer: urlTindakan ? detikMundur * 1000 : undefined,
-            timerProgressBar: !!urlTindakan,
-            showCancelButton: true,
-            confirmButtonColor: "#3085d6",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Ya, Input Lagi!",
-            cancelButtonText: "Kembali Ke List!",
-            allowOutsideClick: false,
-            didOpen: () => {
-              if (!urlTindakan) return;
-              const el = Swal.getHtmlContainer().querySelector(".sisa-detik");
-              timerInterval = setInterval(() => {
-                if (el) {
-                  el.textContent = Math.ceil(Swal.getTimerLeft() / 1000);
-                }
-              }, 200);
-            },
-            willClose: () => {
-              clearInterval(timerInterval);
-            },
-          }).then((result) => {
-            console.log(result);
-            if (result.isConfirmed) {
-              location.reload(); /* Input lagi: muat ulang form*/
-            } else if (result.dismiss === Swal.DismissReason.cancel) {
-              window.location.href = base_url + "pendaftaran"; /* Kembali ke list*/
-            } else if (
-              result.dismiss === Swal.DismissReason.timer &&
-              urlTindakan
-            ) {
-              window.location.href = urlTindakan; /* Timeout: ke tindakan dokter*/
-            }
-          });
-        } else {
-          const formattedErrors = response.message.join("<br>");
-          Swal.fire({
-            icon: "error",
-            title: "Validation Errors",
-            html: formattedErrors, /* Use 'html' to render the line breaks*/
-            confirmButtonText: "Baiklah!",
-          });
-        }
-      })
-      .catch((error) => {
-        /* Handle AJAX errors*/
-        Swal.fire("Error!", error.message, "error");
-      });
+  $formDaftar.on("submit", function (e) {
+    if (terkirim) {
+      e.preventDefault(); /* klik ganda tidak boleh membuat dua pendaftaran*/
+      return;
+    }
+    terkirim = true;
+    draf.simpan();
+    $formDaftar.find("button[type=submit]").prop("disabled", true);
   });
+
+  /* Tombol Back setelah submit: buang salinan halaman lama dari bfcache*/
+  $(window).on("pageshow", function (e) {
+    if (terkirim && e.originalEvent.persisted) {
+      location.reload();
+    }
+  });
+
+  $("#kosongkan-draf").on("click", function () {
+    draf.buang();
+    location.replace(location.href);
+  });
+
+  function tampilkanTersimpan(noReg) {
+    /* URL tujuan setelah hitung mundur (tindakan dokter / evaluasi awal)*/
+    const urlTindakan = noReg
+      ? base_url +
+        "tindakandokter/add?no_reg=" +
+        encodeURIComponent(noReg) +
+        "&form=evaluasi-awal"
+      : null;
+    const detikMundur = 5; /* durasi hitung mundur (detik)*/
+    let timerInterval;
+
+    Swal.fire({
+      title: "Pasien Berhasil Disimpan!",
+      html: urlTindakan
+        ? 'Otomatis diarahkan ke <b>Tindakan Dokter</b> dalam <b class="sisa-detik">' +
+          detikMundur +
+          "</b> detik.<br>Atau pilih langkah lain di bawah."
+        : "Pilih Langkah Selanjutnya..",
+      icon: "success",
+      timer: urlTindakan ? detikMundur * 1000 : undefined,
+      timerProgressBar: !!urlTindakan,
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Ya, Input Lagi!",
+      cancelButtonText: "Kembali Ke List!",
+      allowOutsideClick: false,
+      didOpen: () => {
+        if (!urlTindakan) return;
+        const el = Swal.getHtmlContainer().querySelector(".sisa-detik");
+        timerInterval = setInterval(() => {
+          if (el) {
+            el.textContent = Math.ceil(Swal.getTimerLeft() / 1000);
+          }
+        }, 200);
+      },
+      willClose: () => {
+        clearInterval(timerInterval);
+      },
+    }).then((result) => {
+      /* "Input lagi" cukup menutup dialog: form di belakangnya sudah kosong*/
+      if (result.dismiss === Swal.DismissReason.cancel) {
+        window.location.href = base_url + "pendaftaran"; /* Kembali ke list*/
+      } else if (result.dismiss === Swal.DismissReason.timer && urlTindakan) {
+        window.location.href = urlTindakan; /* Timeout: ke tindakan dokter*/
+      }
+    });
+  }
 
   $(".clikDetailNomor").on("click", function (e) {
     e.preventDefault();
@@ -988,6 +996,36 @@ jQuery(document).ready(function () {
       $("#nik").val("");
     }
   });
+
+  if (draf) {
+    /* Server memastikan data tersimpan: baru sekarang drafnya dihapus.
+       Harus sebelum pulihkan(), karena kuncinya bisa sama dengan form ini.*/
+    const $tersimpan = $("#pendaftaran-tersimpan");
+    if ($tersimpan.length) {
+      FormDraft.hapus($tersimpan.attr("data-kunci-draf"));
+      tampilkanTersimpan($tersimpan.attr("data-no-reg"));
+    }
+
+    /* old() dari server lebih baru daripada draf, jadi tidak ditimpa*/
+    if ($formDaftar.data("input-lama") != 1) {
+      const $prosedur = $(".prosedur_masuk");
+      const prosedurAwal = $prosedur.val();
+      const isian = draf.pulihkan(["rencana_datang"]);
+
+      if (isian) {
+        $("#info-draf").removeClass("d-none");
+        /* Pilihan cara masuk bergantung pada prosedur masuk*/
+        if ($prosedur.val() && $prosedur.val() !== prosedurAwal) {
+          set_caraMasuk($prosedur, isian.cara_masuk);
+        }
+        $(".no_rm").trigger("riwayat:muat");
+      }
+    }
+
+    set_hiddenKolom($(".jenis_periksa"));
+    $("#nilaiKalkulasi").text($("#nilaiKalkulasiSend").val());
+    draf.pantau();
+  }
 
   /* Lokasi sudah terpilih saat form dibuka*/
   set_cabang();
