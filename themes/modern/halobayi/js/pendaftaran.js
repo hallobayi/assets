@@ -432,6 +432,25 @@ jQuery(document).ready(function () {
       .trigger("change.select2");
   }
 
+  /* Tambahkan keterisian kuota hari ini ke teks tiap jadwal.
+     kuota 0 = jadwal tanpa batas; jadwal penuh tetap bisa dipilih (hanya info). */
+  function label_kuota(jadwal, kuota) {
+    const hasil = {};
+    $.each(jadwal || {}, function (id, teks) {
+      const k = kuota && kuota[id];
+      if (!k) {
+        hasil[id] = teks;
+      } else if (!k.kuota) {
+        hasil[id] = teks + " — terisi " + k.terisi + " (tanpa kuota)";
+      } else if (k.sisa > 0) {
+        hasil[id] = teks + " — terisi " + k.terisi + "/" + k.kuota + ", sisa " + k.sisa;
+      } else {
+        hasil[id] = teks + " — PENUH " + k.terisi + "/" + k.kuota;
+      }
+    });
+    return hasil;
+  }
+
   function set_cabang() {
     if (!$nikDokter.length) return;
 
@@ -491,7 +510,9 @@ jQuery(document).ready(function () {
     request
       .done(function (data) {
         if (requestJadwal !== request) return;
-        const opsi = generate_options(data.jadwal_dokter);
+        const opsi = generate_options(
+          label_kuota(data.jadwal_dokter, data.kuota_jadwal),
+        );
         isi_dropdown(
           $jadwalDokter,
           opsi ? "-- Pilih Jadwal --" : "Tidak ada jadwal hari ini di lokasi ini",
