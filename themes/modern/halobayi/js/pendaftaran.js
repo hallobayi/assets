@@ -347,7 +347,7 @@ jQuery(document).ready(function () {
     if ($elm.hasClass("prosedur_masuk")) {
       $caraMasuk = $(".cara_masuk").prop("disabled", true);
       $next_option = $(".cara_masuk");
-      urlCaraMasuk = "master/lainlain/ajaxCaraMasuk?id=" + value;
+      urlCaraMasuk = "pendaftaran/ajaxCaraMasuk?id=" + encodeURIComponent(value || "");
     }
 
     if (!$next_option || !$caraMasuk) {
