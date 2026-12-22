@@ -390,8 +390,15 @@ jQuery(document).ready(function () {
      .cabang sebagai filter, tapi tidak punya dropdown dokter dan jadwal. */
   const $nikDokter = $(".nik_dokter");
   const $jadwalDokter = $(".jadwal_dokter");
+  const $semuaJadwal = $("#semua_jadwal");
   let requestDokter = null;
   let requestJadwal = null;
+  let kuotaJadwal = {};
+
+  /* Checkbox "semua jadwal": dokter & jadwal semua hari praktik, bukan hanya hari ini*/
+  function semua_jadwal() {
+    return $semuaJadwal.is(":checked");
+  }
 
   function getCabangDokter(kodeCabang, nik) {
     return $.getJSON(
@@ -399,8 +406,22 @@ jQuery(document).ready(function () {
         "master/dokter/ajaxCabangDokter?kode_cabang=" +
         encodeURIComponent(kodeCabang) +
         "&nik=" +
-        encodeURIComponent(nik || ""),
+        encodeURIComponent(nik || "") +
+        (semua_jadwal() ? "&semua=1" : ""),
     );
+  }
+
+  /* Isi kolom "Kuota PerJadwal" dari jadwal terpilih. Kuota hanya dihitung
+     untuk jadwal hari ini; jadwal hari lain dikosongkan.*/
+  function set_kuota() {
+    const k = kuotaJadwal[$jadwalDokter.val()];
+    let teks = "";
+    if (k) {
+      teks = k.kuota
+        ? "Terisi " + k.terisi + " dari " + k.kuota + " (sisa " + k.sisa + ")"
+        : "Terisi " + k.terisi + " (tanpa kuota)";
+    }
+    $("#kuota_harian").val(teks);
   }
 
   /* Pilih ulang nilai old() setelah submit gagal. Sekali pakai: bila petugas
@@ -481,7 +502,9 @@ jQuery(document).ready(function () {
           $nikDokter,
           opsi
             ? "-- Pilih Dokter --"
-            : "Tidak ada dokter dengan jadwal hari ini di lokasi ini",
+            : semua_jadwal()
+              ? "Tidak ada dokter dengan jadwal di lokasi ini"
+              : "Tidak ada dokter dengan jadwal hari ini di lokasi ini",
           opsi,
         );
         pilih_lama($nikDokter);
@@ -498,6 +521,8 @@ jQuery(document).ready(function () {
     const nik = $nikDokter.val();
 
     requestJadwal = null;
+    kuotaJadwal = {};
+    set_kuota();
     $("#kode_hari_mesin").val("");
     if (!kodeCabang || !nik) {
       isi_dropdown($jadwalDokter, "-- Pilih Dokter Dahulu --");
@@ -510,15 +535,21 @@ jQuery(document).ready(function () {
     request
       .done(function (data) {
         if (requestJadwal !== request) return;
+        kuotaJadwal = data.kuota_jadwal || {};
         const opsi = generate_options(
           label_kuota(data.jadwal_dokter, data.kuota_jadwal),
         );
         isi_dropdown(
           $jadwalDokter,
-          opsi ? "-- Pilih Jadwal --" : "Tidak ada jadwal hari ini di lokasi ini",
+          opsi
+            ? "-- Pilih Jadwal --"
+            : semua_jadwal()
+              ? "Tidak ada jadwal di lokasi ini"
+              : "Tidak ada jadwal hari ini di lokasi ini",
           opsi,
         );
         pilih_lama($jadwalDokter);
+        set_kuota();
 
         /* enable kode hari*/
         $("#kode_hari_mesin").val(data.kode_hari_mesin || "");
@@ -635,6 +666,15 @@ jQuery(document).ready(function () {
   });
   $nikDokter.change(function () {
     set_jadwal();
+  });
+  $jadwalDokter.change(function () {
+    set_kuota();
+  });
+  /* Muat ulang dokter & jadwal; pilihan yang masih ada tetap dipilih*/
+  $semuaJadwal.change(function () {
+    if ($nikDokter.val()) $nikDokter.attr("data-terpilih", $nikDokter.val());
+    if ($jadwalDokter.val()) $jadwalDokter.attr("data-terpilih", $jadwalDokter.val());
+    set_cabang();
   });
   $(".jenis_periksa").change(function () {
     set_hiddenKolom($(this));
