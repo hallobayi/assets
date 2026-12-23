@@ -534,14 +534,19 @@ $(document).ready(function() {
                                 + '<br>Cara bayar: ' + escHtml(response.cara_bayar || '-')
                                 + '<br>Total: ' + rupiah(response.total_dibayar),
                             icon: 'success',
+                            showDenyButton: true,
                             showCancelButton: true,
                             confirmButtonColor: '#3085d6',
+                            denyButtonColor: '#25D366',
                             cancelButtonColor: '#6c757d',
                             confirmButtonText: '<i class="fa fa-print"></i> Cetak Nota',
+                            denyButtonText: '<i class="fab fa-whatsapp"></i> Kirim ke WhatsApp',
                             cancelButtonText: 'Tutup'
                         }).then(function(r) {
                             if (r.isConfirmed) {
                                 cetakNota(response.no_invoice);
+                            } else if (r.isDenied) {
+                                kirimNotaWa(response.no_invoice);
                             }
                             // Reset keranjang
                             keranjang = [];
@@ -593,6 +598,92 @@ $(document).ready(function() {
             }
         });
     }
+
+    // ---------- Kirim Nota ke WhatsApp ----------
+    // Pola sama dengan kasir.js: ambil nomor awal (nomor pasien bila nota
+    // terikat pasien), kasir boleh mengganti, lalu kirim PDF nota via SIKUWA.
+
+    function bersihkanNomorWa(nomor) {
+        return String(nomor === undefined || nomor === null ? '' : nomor).replace(/[\s\-\.\(\)]/g, '');
+    }
+
+    function kirimNotaWa(noInvoice) {
+        Swal.fire({
+            title: 'Mengambil nomor...',
+            allowOutsideClick: false,
+            didOpen: function() { Swal.showLoading(); }
+        });
+
+        $.ajax({
+            type: 'POST',
+            url: baseUrl + 'penjualanbebas/ajaxNomorWaNota',
+            data: $.extend({ no_invoice: noInvoice }, getCsrfData()),
+            dataType: 'json',
+            success: function(response) {
+                if (!response || !response.status) {
+                    Swal.fire('Gagal!', (response && response.message) || 'Nomor WhatsApp tujuan tidak dapat dibaca.', 'error');
+                    return;
+                }
+                tanyaNomorWa(noInvoice, response.nomor_wa, response.customer);
+            },
+            error: function() {
+                Swal.fire('Error!', 'Terjadi kesalahan saat membaca nomor WhatsApp.', 'error');
+            }
+        });
+    }
+
+    function tanyaNomorWa(noInvoice, nomorAwal, customer) {
+        Swal.fire({
+            title: 'Kirim Nota ke WhatsApp',
+            html: 'No. Nota: <b>' + escHtml(noInvoice) + '</b>'
+                + (customer ? '<br>Customer: <b>' + escHtml(customer) + '</b>' : ''),
+            input: 'tel',
+            inputValue: nomorAwal || '',
+            inputLabel: 'Nomor WhatsApp penerima',
+            inputPlaceholder: '08xxxxxxxxxx',
+            inputAttributes: { autocomplete: 'off', inputmode: 'tel' },
+            showCancelButton: true,
+            confirmButtonText: '<i class="fab fa-whatsapp"></i> Kirim',
+            confirmButtonColor: '#25D366',
+            cancelButtonText: 'Batal',
+            inputValidator: function(value) {
+                var bersih = bersihkanNomorWa(value);
+                if (bersih === '') {
+                    return 'Nomor WhatsApp tujuan belum diisi.';
+                }
+                if (!/^\+?[0-9]{8,15}$/.test(bersih)) {
+                    return 'Nomor tidak valid. Gunakan format 08xx atau 628xx.';
+                }
+                return null;
+            }
+        }).then(function(result) {
+            if (!result.isConfirmed) return;
+
+            Swal.fire({
+                title: 'Mengirim nota...',
+                allowOutsideClick: false,
+                didOpen: function() { Swal.showLoading(); }
+            });
+
+            $.ajax({
+                type: 'POST',
+                url: baseUrl + 'penjualanbebas/kirimNotaWa',
+                data: $.extend({ no_invoice: noInvoice, nomor_wa: bersihkanNomorWa(result.value) }, getCsrfData()),
+                dataType: 'json',
+                success: function(response) {
+                    Swal.fire(response.status ? 'Terkirim!' : 'Gagal!', response.message, response.status ? 'success' : 'error');
+                },
+                error: function() {
+                    Swal.fire('Error!', 'Terjadi kesalahan saat mengirim nota ke WhatsApp.', 'error');
+                }
+            });
+        });
+    }
+
+    // Tombol WhatsApp di halaman Riwayat Penjualan Bebas
+    $(document).on('click', '.btn-kirim-wa', function() {
+        kirimNotaWa($(this).data('invoice'));
+    });
 
     // Init
     renderKeranjang();
