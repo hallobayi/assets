@@ -188,7 +188,9 @@ table th {
 }
 
 /* Dropdown tahun di footer kartu statistik (Total Tindakan) */
-.dashboard .card-footer-right .card-year-select {
+.dashboard .card-footer-right .card-year-select,
+.dashboard .card-footer-right .card-bulan-select,
+.dashboard .card-footer-right .card-tahun-select {
     width: auto;
     padding: 1px 24px 1px 8px;
     font-size: 85%;
@@ -203,6 +205,8 @@ table th {
     cursor: pointer;
 }
 
-.dashboard .card-footer-right .card-year-select option {
+.dashboard .card-footer-right .card-year-select option,
+.dashboard .card-footer-right .card-bulan-select option,
+.dashboard .card-footer-right .card-tahun-select option {
     color: #212529;
 }
