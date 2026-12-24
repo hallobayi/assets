@@ -157,6 +157,7 @@ jQuery(document).ready(function() {
     var tokenHash=$("input[name=csrf_test_name]").val(); /*console.log(tokenHash)*/
 
 	let dataTablesRiwayaKunjungan = '';
+    let detailSatusehat = {};
     const column = (typeof $('#riwayatkunjungan-column').html() === 'string') ? $.parseJSON($('#riwayatkunjungan-column').html()) : {};
     let url = $('#riwayatkunjungan-url').text();
 
@@ -167,7 +168,12 @@ jQuery(document).ready(function() {
         "ajax": {
             "url": url,
             "type": "POST",
-            "data": { 'csrf_test_name':tokenHash } /* source: https://stackoverflow.com/a/50541928*/
+            "data": { 'csrf_test_name':tokenHash }, /* source: https://stackoverflow.com/a/50541928*/
+            /* Isi dialog detail SatuSehat ikut dikirim server per no_reg. */
+            "dataSrc": function(json) {
+                detailSatusehat = json.satusehat_detail || {};
+                return json.data;
+            }
         },
         "oLanguage": {
             "sLengthMenu": "_MENU_ records per page",
@@ -189,7 +195,11 @@ jQuery(document).ready(function() {
             if (aoData['no_reg']) {
                 var urlResume = base_url + 'resume/list?no_reg=' + encodeURIComponent(aoData['no_reg']) + '&form=resume';
                 $(nRow).css('cursor', 'pointer').attr('title', 'Buka resume di tab baru');
-                $(nRow).off('click.resume').on('click.resume', function() {
+                $(nRow).off('click.resume').on('click.resume', function(e) {
+                    /* Tombol detail SatuSehat jangan ikut membuka resume. */
+                    if ($(e.target).closest('.btn-detail-satusehat').length) {
+                        return;
+                    }
                     window.open(urlResume, '_blank');
                 });
             }
@@ -203,7 +213,23 @@ jQuery(document).ready(function() {
     }
 
 	dataTablesRiwayaKunjungan = $('#tabel-riwayatkunjungan').DataTable(settingRiwayat);
-	dataTablesRiwayaKunjungan.columns.adjust().draw()
+	dataTablesRiwayaKunjungan.columns.adjust().draw();
+
+    /* Detail pengiriman SatuSehat per no_reg (isi HTML dirender server). */
+    $(document).off('click.detailSatusehat').on('click.detailSatusehat', '.btn-detail-satusehat', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var noReg = String($(this).data('no-reg') || '');
+        var isi = detailSatusehat[noReg] || '<div class="text-body-secondary">Detail SatuSehat tidak tersedia.</div>';
+        var dialog = bootbox.dialog({
+            title: 'Status SatuSehat — No. Reg ' + $('<div>').text(noReg).html(),
+            message: isi,
+            buttons: {
+                tutup: { label: 'Tutup', className: 'btn-secondary' }
+            }
+        });
+        dialog.find('.modal-dialog').css('max-width', '880px');
+    });
 });
 
 /* LIST TTD DOCUMENT DIGITALL*/

@@ -112,13 +112,13 @@ core lengkap. Pilih salah satu.
 <!-- Build standar (butuh 'unsafe-eval') -->
 <script
   defer
-  src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.6.3/vendors/alpinejs/cdn.min.js"
+  src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.7.22/vendors/alpinejs/cdn.min.js"
 ></script>
 
 <!-- Build CSP-friendly (tanpa 'unsafe-eval') -->
 <script
   defer
-  src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.6.3/vendors/alpinejs/csp/cdn.min.js"
+  src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.7.22/vendors/alpinejs/csp/cdn.min.js"
 ></script>
 ```
 
@@ -148,7 +148,7 @@ Alpine.start();
 ```html
 <script
   defer
-  src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.6.3/vendors/alpinejs/cdn.min.js"
+  src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.7.22/vendors/alpinejs/cdn.min.js"
 ></script>
 <script>
   window.addEventListener("load", function () {
@@ -218,10 +218,10 @@ Jadi cukup pasang tag `<script>` **setelah** core — tidak perlu memanggil
 `Alpine.plugin()` manual:
 
 ```html
-<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.6.3/vendors/alpinejs/cdn.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.6.3/vendors/alpinejs/plugins/persist/cdn.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.6.3/vendors/alpinejs/plugins/mask/cdn.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.6.3/vendors/alpinejs/plugins/collapse/cdn.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.7.22/vendors/alpinejs/cdn.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.7.22/vendors/alpinejs/plugins/persist/cdn.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.7.22/vendors/alpinejs/plugins/mask/cdn.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/hallobayi/assets@1.7.22/vendors/alpinejs/plugins/collapse/cdn.min.js"></script>
 ```
 
 **Urutan wajib:** core dulu, plugin setelahnya. `defer` menjaga urutan eksekusi
