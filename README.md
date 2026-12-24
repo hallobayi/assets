@@ -19,7 +19,7 @@ Repository untuk mengelola dan mendistribusikan assets statis project Halo Bayi 
 
 Repository ini menyediakan assets statis (JavaScript libraries, CSS frameworks, fonts, images) untuk aplikasi Halo Bayi dengan akses melalui multiple CDN untuk reliability dan performance optimization.
 
-**Version:** 1.6.3
+**Version:** 1.7.22
 
 **Tech Stack:**
 
@@ -80,7 +80,7 @@ https://hallobayi.github.io/assets/vendors/jquery/jquery.min.js
 **Status:** ✅ **CSP SUPPORT**
 
 ```
-https://cdn.staticdelivr.com/gh/hallobayi/assets/1.6.3/vendors/jquery/jquery.min.js
+https://cdn.staticdelivr.com/gh/hallobayi/assets/1.7.22/vendors/jquery/jquery.min.js
 ```
 
 **Keunggulan:**
@@ -294,7 +294,7 @@ assets_halobayi/
 - CSP compatible dengan consistent domain
 
 ```html
-<script src="https://cdn.staticdelivr.com/gh/hallobayi/assets/1.6.3/vendors/jquery/jquery.min.js"></script>
+<script src="https://cdn.staticdelivr.com/gh/hallobayi/assets/1.7.22/vendors/jquery/jquery.min.js"></script>
 ```
 
 ### Development Environment
@@ -333,11 +333,11 @@ Project ini menggunakan semantic versioning:
 MAJOR.MINOR.PATCH
 ```
 
-**Current Version:** `1.6.3`
+**Current Version:** `1.7.22`
 
 ### Version History
 
-- `1.6.3` - Current stable version
+- `1.7.22` - Current stable version
 - `1.1.x` - Minor updates & bug fixes
 - `1.x.x` - Feature updates
 
