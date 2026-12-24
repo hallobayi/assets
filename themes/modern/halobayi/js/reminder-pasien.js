@@ -110,6 +110,25 @@ jQuery(document).ready(function () {
 		});
 	}
 
+	/** Escape teks untuk disisipkan ke HTML Swal (nama pasien bisa memuat &, <, dll.). */
+	function escHtml(teks) {
+		return String(teks === null || teks === undefined ? '' : teks)
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	}
+
+	/** Spasi, titik, tanda hubung, dan tanda kurung sering ikut tersalin dari buku telepon. */
+	function bersihkanNomorWa(nomor) {
+		return String(nomor === undefined || nomor === null ? '' : nomor).replace(/[\s\-\.\(\)]/g, '');
+	}
+
+	function nomorValid(nomor) {
+		return /^\+?[0-9]{8,15}$/.test(nomor);
+	}
+
 	function tanya(judul, pesan, labelYa, lanjut) {
 		if (typeof Swal === 'undefined') {
 			if (window.confirm(pesan)) {
@@ -133,8 +152,15 @@ jQuery(document).ready(function () {
 		});
 	}
 
-	function kirim(url, $tombol) {
+	function kirim(url, $tombol, tambahan) {
 		var data = { id: $tombol.data('id') };
+
+		if (tambahan) {
+			jQuery.each(tambahan, function (kunci, nilai) {
+				data[kunci] = nilai;
+			});
+		}
+
 		data[namaToken] = jQuery('input[name=csrf_test_name]').val() || tokenHash;
 
 		$tombol.prop('disabled', true);
@@ -189,13 +215,66 @@ jQuery(document).ready(function () {
 	$tabel.on('click', '.js-wa', function () {
 		var $tombol = jQuery(this);
 		var nama = $tombol.data('nama');
+		// `.attr()` bukan `.data()`: jQuery mengubah "0812..." menjadi angka
+		// sehingga nol di depan hilang.
+		var nomorAwal = jQuery.trim($tombol.attr('data-nomor') || '');
 
-		tanya(
-			'Kirim pengingat WhatsApp?',
-			'Pesan pengingat akan dikirim ke <strong>' + nama + '</strong> lewat WhatsApp Gateway.',
-			'Ya, kirim',
-			function () { kirim(urlAksi.wa, $tombol); }
-		);
+		function lanjut(nomor) {
+			kirim(urlAksi.wa, $tombol, { nomor_wa: nomor });
+		}
+
+		if (typeof Swal === 'undefined') {
+			var jawab = window.prompt('Nomor WhatsApp penerima untuk ' + nama + ':', nomorAwal);
+
+			if (jawab === null) {
+				return;
+			}
+
+			var bersih = bersihkanNomorWa(jawab);
+
+			if (!nomorValid(bersih)) {
+				window.alert('Nomor WhatsApp tujuan tidak valid. Gunakan format 08xx atau 628xx.');
+				return;
+			}
+
+			lanjut(bersih);
+			return;
+		}
+
+		// Nomor penerima boleh diganti operator (mis. dikirim ke nomor ayah/ibu);
+		// awalnya diisi nomor pasien dari data. Validasi di sini supaya salah
+		// ketik tertangkap sebelum permintaan dikirim ke gateway.
+		Swal.fire({
+			title: 'Kirim pengingat WhatsApp?',
+			html: 'Pasien: <strong>' + escHtml(nama) + '</strong>',
+			input: 'tel',
+			inputValue: nomorAwal,
+			inputLabel: 'Nomor WhatsApp penerima',
+			inputPlaceholder: '08xxxxxxxxxx',
+			inputAttributes: { autocomplete: 'off', inputmode: 'tel' },
+			showCancelButton: true,
+			confirmButtonText: '<i class="fab fa-whatsapp"></i> Kirim',
+			confirmButtonColor: '#25D366',
+			cancelButtonText: 'Batal',
+			reverseButtons: true,
+			inputValidator: function (nilai) {
+				var bersih = bersihkanNomorWa(nilai);
+
+				if (bersih === '') {
+					return 'Nomor WhatsApp tujuan belum diisi.';
+				}
+
+				if (!nomorValid(bersih)) {
+					return 'Nomor tidak valid. Gunakan format 08xx atau 628xx.';
+				}
+
+				return null;
+			}
+		}).then(function (hasil) {
+			if (hasil.isConfirmed) {
+				lanjut(bersihkanNomorWa(hasil.value));
+			}
+		});
 	});
 
 	$tabel.on('click', '.js-tandai', function () {
@@ -204,7 +283,7 @@ jQuery(document).ready(function () {
 
 		tanya(
 			'Tandai sudah dihubungi?',
-			'<strong>' + nama + '</strong> akan ditandai sudah dihubungi (tanpa mengirim pesan).',
+			'<strong>' + escHtml(nama) + '</strong> akan ditandai sudah dihubungi (tanpa mengirim pesan).',
 			'Ya, tandai',
 			function () { kirim(urlAksi.tandai, $tombol); }
 		);
@@ -216,7 +295,7 @@ jQuery(document).ready(function () {
 
 		tanya(
 			'Batalkan tanda?',
-			'Tanda tindak lanjut untuk <strong>' + nama + '</strong> akan dihapus, sehingga pasien kembali masuk daftar "belum dihubungi".',
+			'Tanda tindak lanjut untuk <strong>' + escHtml(nama) + '</strong> akan dihapus, sehingga pasien kembali masuk daftar "belum dihubungi".',
 			'Ya, batalkan',
 			function () { kirim(urlAksi.batal, $tombol); }
 		);
