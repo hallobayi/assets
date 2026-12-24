@@ -2,7 +2,7 @@
  * OverlayScrollbars
  * https://github.com/KingSora/OverlayScrollbars
  *
- * Version: 1.6.3
+ * Version: 1.7.22
  *
  * Copyright KingSora.
  * https://github.com/KingSora
