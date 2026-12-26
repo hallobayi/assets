@@ -48,7 +48,7 @@ $(document).ready(function() {
 					$.ajax({
 						type: 'POST',
 						url: current_url + '/ajaxDeleteData',
-						data: 'id=' + id,
+						data: 'id=' + id + '&csrf_test_name=' + tokenHash,
 						dataType: 'json',
 						success: function (data) {
 							$button.prop('disabled', false);

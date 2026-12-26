@@ -10,7 +10,7 @@ $(document).ready(function() {
 		$.ajax({
 			type: "POST",
 			url: base_url + 'builtin/module/ajaxSwitchModuleStatus',
-			data: 'id_module=' + id_module + '&id_result=' + id_result + '&switch_type=aktif&change_module_attr=1&ajax=true',
+			data: 'id_module=' + id_module + '&id_result=' + id_result + '&switch_type=aktif&change_module_attr=1&ajax=true' + '&csrf_test_name=' + tokenHash,
 			dataType: 'text',
 			success: function(data) {
 				if (data == 'ok') {
@@ -69,7 +69,11 @@ $(document).ready(function() {
 					$.ajax({
 						type: 'POST',
 						url: current_url + '/ajaxDeleteData',
-						data: 'id=' + id,
+						data: 'id=' + id + '&csrf_test_name=' + tokenHash,
+						beforeSend: function (xhr) 
+						{       
+							xhr.setRequestHeader('X-CSRF-Token' , tokenHash); // source: https://stackoverflow.com/a/67184094
+						},
 						dataType: 'json',
 						success: function (data) {
 							$button.prop('disabled', false);
@@ -137,9 +141,11 @@ $(document).ready(function() {
 		if ($this.hasClass('disabled'))
 			return;
 		
+		
 		$bootbox =  bootbox.dialog({
 			title: 'Add Permission',
 			message: '<form method="post" action="">' + 
+						'<input type="hidden" value="'+tokenHash+'" name="csrf_test_name" />' +
 						'<div class="row mb-3">' +
 						'<div class="col-12">' + 
 							'<label class="form-label">Add Permission</label>' + 
@@ -176,7 +182,7 @@ $(document).ready(function() {
 						$.ajax({
 							type: 'POST',
 							url: base_url + 'builtin/permission/ajaxAdd',
-							data: $bootbox.find('form').serialize() + '&submit=submit',
+							data: $bootbox.find('form').serialize() + '&submit=submit&csrf_test_name='+tokenHash,
 							dataType: 'text',
 							success: function (data) {
 								// console.log(data); return false;
@@ -514,7 +520,7 @@ $(document).ready(function() {
 					$.ajax({
 						type: 'POST',
 						url: url_delete,
-						data: 'id_permission=' + $this.attr('data-id-permission') + '&id_role=' + $this.attr('data-id-role'),
+						data: 'id_permission=' + $this.attr('data-id-permission') + '&id_role=' + $this.attr('data-id-role') +  '&csrf_test_name=' + tokenHash,
 						success: function(msg) {
 							msg = $.parseJSON(msg);
 							if (msg.status == 'ok') {
@@ -586,7 +592,7 @@ $(document).ready(function() {
 					$.ajax({
 						type: 'POST',
 						url: base_url + 'builtin/role-permission/ajaxDeleteRolePermissionByModule',
-						data: 'submit=submit&id_role=' + id_role + '&id_module=' + $this.attr('data-id-module'),
+						data: 'submit=submit&id_role=' + id_role + '&id_module=' + $this.attr('data-id-module') + '&csrf_test_name=' + tokenHash,
 						success: function(msg) {
 							msg = $.parseJSON(msg);
 							if (msg.status == 'ok') {

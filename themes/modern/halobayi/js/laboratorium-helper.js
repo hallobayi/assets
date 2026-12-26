@@ -58,8 +58,8 @@
         if (document.getElementById(MODAL_ID)) { return; }
         var html =
             '<div class="modal fade" id="' + MODAL_ID + '" tabindex="-1" aria-labelledby="' + MODAL_ID + '-label" aria-hidden="true">' +
-            '  <div class="modal-dialog modal-xl modal-dialog-scrollable" style="max-width: 92vw; width: 92%;">' +
-            '    <div class="modal-content w-100">' +
+            '  <div class="modal-dialog modal-xl modal-dialog-scrollable">' +
+            '    <div class="modal-content">' +
             '      <div class="modal-header py-2 bg-light">' +
             '        <h6 class="modal-title mb-0" id="' + MODAL_ID + '-label">' +
             '          <i class="fa fa-flask me-2 text-info"></i>Komponen Pemeriksaan' +

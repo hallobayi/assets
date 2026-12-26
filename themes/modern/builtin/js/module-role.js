@@ -11,7 +11,7 @@ jQuery(document).ready(function () {
 		$.ajax({
 			type: 'POST',
 			url: base_url + 'builtin/module-role/delete',
-			data: 'id_module='+ id_module +'&id_role=' + id_role,
+			data: 'id_module='+ id_module +'&id_role=' + id_role + '&csrf_test_name=' + tokenHash,
 			dataType: 'text',
 			success: function (data) {
 				// console.log(url_delete);

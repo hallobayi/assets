@@ -31,7 +31,7 @@ jQuery(document).ready(function () {
 		$.ajax({
 			type: 'POST',
 			url: base_url + 'builtin/user-role/delete',
-			data: 'id_user='+ id_user +'&id_role=' + id_role,
+			data: 'id_user='+ id_user +'&id_role=' + id_role + '&csrf_test_name=' + tokenHash,
 			dataType: 'text',
 			success: function (data) {
 				// console.log(url_delete);
@@ -113,7 +113,7 @@ jQuery(document).ready(function () {
 						$.ajax({
 							type: 'POST',
 							url: current_url + '/edit',
-							data: $checkbox_wrapper.serialize() + '&id_user=' + id_user,
+							data: $checkbox_wrapper.serialize() + '&id_user=' + id_user + '&csrf_test_name=' + tokenHash,
 							dataType: 'text',
 							success: function (data) {
 								data = $.parseJSON(data);

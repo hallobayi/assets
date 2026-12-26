@@ -1,4 +1,6 @@
 $(document).ready(function() {
+
+	var tokenHash=$("input[name=csrf_token]").val(); /*console.log(tokenHash)*/
 		
 	var select_files_mode = false;
 	var selected_files = {};
@@ -57,7 +59,7 @@ $(document).ready(function() {
 					$.ajax({
 						type : 'post',
 						url : filepicker_server_url + 'ajaxDeleteFile',
-						data : 'submit=submit&id=' + JSON.stringify(selected_files),
+						data : 'submit=submit&id=' + JSON.stringify(selected_files) + '&csrf_test_name=' + tokenHash,
 						dataType : 'JSON',
 						success : function(data) {
 							$button.removeClass('disabled').removeAttr('disabled');
@@ -307,7 +309,7 @@ $(document).ready(function() {
 		$.ajax({
 			type : 'post',
 			url : filepicker_server_url + 'ajaxDeleteFile',
-			data : 'submit=submit&id=' + get_id_file($li),
+			data : 'submit=submit&id=' + get_id_file($li) + '&csrf_test_name=' + tokenHash,
 			dataType : 'JSON',
 			success : function(data) {
 				if (data.status == 'error') {
@@ -349,7 +351,7 @@ $(document).ready(function() {
 					$.ajax({
 						type: 'POST',
 						url: filepicker_server_url + 'ajaxDeleteAll',
-						data: 'submit=submit&ajax=ajax',
+						data: 'submit=submit&ajax=ajax'+'&csrf_token=' + tokenHash,
 						dataType: 'json',
 						success: function(msg) {
 							if (msg.status == 'error') {
@@ -450,7 +452,7 @@ $(document).ready(function() {
 		ext = filename.split('.').pop();
 		mime = file.type;
 		if(mime != 'image/png' && mime != 'image/jpg' && mime != 'image/jpeg' && mime != 'image/bmp') {
-		  $(file.previewElement).find('img').attr('src', filepicker_server_url + 'ajax-file-icon?mime=' + mime + '&ext=' + ext);
+		  $(file.previewElement).find('img').attr('src', filepicker_server_url + 'ajaxFileIcon?mime=' + mime + '&ext=' + ext);
 		}
 	});
 

@@ -156,7 +156,7 @@ jQuery(document).ready(function() {
                     $.ajax({
                         type: 'POST',
                         url: url_delete,
-                        data: 'id=' + $this.attr('data-id-permission'),
+                        data: 'id=' + $this.attr('data-id-permission') + '&csrf_test_name=' + tokenHash,
                         success: function(msg) {
                             msg = $.parseJSON(msg);
                             $bootbox.modal('hide');

@@ -47,6 +47,26 @@ jQuery(document).ready(function () {
 
   var cabang = document.getElementById("cabang");
 
+  /* Kartu statistik ikut filter pencarian: getDataPendaftar() sudah mengirim
+     hasil hitungTotalPendaftaran() di JSON yang sama dengan data tabel.*/
+  const formatPersen = (nilai) =>
+    (nilai > 0 ? "+" : "") + (Number(nilai) || 0) + "% ";
+  const formatRupiah = (nilai) =>
+    "Rp." + Math.round(Number(nilai) || 0).toLocaleString("id-ID");
+
+  const updateStatistik = (json) => {
+    if (!json || json.totalPasien === undefined) return;
+
+    $("#total-pasien").text(json.totalPasien);
+    $("#persentase-pasien").text(formatPersen(json.persentasePasien));
+    $("#total-fee-dokter").text(formatRupiah(json.totalFeeDokter));
+    $("#persentase-fee-dokter").text(formatPersen(json.persentaseFeeDokter));
+    $("#total-fee-klinik").text(formatRupiah(json.totalFeeKlinik));
+    $("#persentase-fee-klinik").text(formatPersen(json.persentaseFeeKlinik));
+    $("#total-dokter").text(json.totalDokter);
+    $("#persentase-dokter").text(formatPersen(json.persentaseDokter));
+  };
+
   const settings = {
     processing: true,
     serverSide: true,
@@ -86,6 +106,7 @@ jQuery(document).ready(function () {
           tokenHash = json.csrf.value;
           $("input[name=csrf_test_name]").val(tokenHash);
         }
+        updateStatistik(json);
         return json.data ?? [];
       },
     },

@@ -13,7 +13,7 @@ $(document).ready(function() {
                     $.ajax({
                         type: 'POST',
                         url: base_url + 'builtin/role-permission/ajaxDeleteAllPermission',
-                        data: 'id_role=' + id_role,
+                        data: 'id_role=' + id_role + '&csrf_test_name=' + tokenHash,
                         dataType: 'json',
                         success: function(data) {
                             $bootbox.modal('hide');
@@ -94,7 +94,7 @@ $(document).ready(function() {
         $.ajax({
             type: 'POST',
             url: base_url + 'builtin/role-permission/ajaxAssignAllPermission',
-            data: 'assign_all=' + assignAll + '&id_role=' + id_role,
+            data: 'assign_all=' + assignAll + '&id_role=' + id_role + '&csrf_test_name=' + tokenHash,
             dataType: 'text',
             success: function(data) {
                 console.log(data);
@@ -131,7 +131,7 @@ $(document).ready(function() {
         id_role = $('#id-role').val();
         id_module_permission = $(this).attr('data-id-module-permission');
         assign = $(this).is(':checked') ? 'Y' : 'N';
-        post_data = 'id_role=' + id_role + '&id_module_permission=' + id_module_permission + '&assign=' + assign;
+        post_data = 'id_role=' + id_role + '&id_module_permission=' + id_module_permission + '&assign=' + assign + '&csrf_test_name=' + tokenHash;
 
         $.ajax({
             type: 'POST',

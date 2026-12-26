@@ -262,3 +262,19 @@ fieldset[disabled] .twitter-typeahead .tt-input {
 .tt-menu .tt-suggestion:hover .tt-pasien-alamat {
   color: rgba(255, 255, 255, 0.85);
 }
+
+/* Baris ketiga saran: ringkasan riwayat pendaftaran (khusus typeahead pendaftaran). */
+.tt-dropdown-menu .tt-pasien-riwayat,
+.tt-menu .tt-pasien-riwayat {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #0d6efd;
+}
+.tt-dropdown-menu .tt-suggestion.tt-cursor .tt-pasien-riwayat,
+.tt-menu .tt-suggestion.tt-cursor .tt-pasien-riwayat,
+.tt-dropdown-menu .tt-suggestion:hover .tt-pasien-riwayat,
+.tt-menu .tt-suggestion:hover .tt-pasien-riwayat {
+  color: rgba(255, 255, 255, 0.85);
+}
