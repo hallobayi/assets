@@ -201,6 +201,38 @@ jQuery(document).ready(function () {
   dataTablesPendaftaran = $("#tabel-pendaftaran").DataTable(settings);
   dataTablesPendaftaran.columns.adjust().draw();
 
+  /* Detail pengiriman SatuSehat per no_reg: diambil saat diklik (join
+     pendaftaran -> satusehat_kirim, termasuk kolom pesan). */
+  $(document)
+    .off("click.detailSatusehat")
+    .on("click.detailSatusehat", ".btn-detail-satusehat", function (e) {
+      e.preventDefault();
+      var noReg = String($(this).data("no-reg") || "");
+      var dialog = bootbox.dialog({
+        title: "Status SatuSehat — No. Reg " + $("<div>").text(noReg).html(),
+        message:
+          '<div class="text-center text-secondary"><div class="spinner-border"></div></div>',
+        buttons: {
+          tutup: { label: "Tutup", className: "btn-secondary" },
+        },
+      });
+      dialog.find(".modal-dialog").css("max-width", "880px");
+
+      $.get(base_url + "pendaftaran/ajaxDetailSatusehat", { no_reg: noReg })
+        .done(function (html) {
+          dialog.find(".bootbox-body").html(html);
+        })
+        .fail(function (xhr) {
+          dialog
+            .find(".bootbox-body")
+            .html(
+              '<div class="alert alert-danger mb-0">Detail SatuSehat gagal dimuat (' +
+                xhr.status +
+                ").</div>",
+            );
+        });
+    });
+
   $("#form-pendaftaran").submit(function (e) {
     e.preventDefault(); /* avoid to execute the actual submit of the form.*/
 
