@@ -139,13 +139,17 @@ jQuery(document).ready(function ($) {
                     var noReg = encodeURIComponent(row.no_reg || '');
                     var urlTindakan = appBaseUrl + 'tindakandokter/add?no_reg=' + noReg + '&form=layanan';
                     var urlHasilLab = appBaseUrl + 'lab/input-hasil?no_reg=' + noReg;
+                    var urlLihatHasil = appBaseUrl + 'lab/hasil?no_reg=' + noReg;
 
-                    return '<div class="d-inline-flex gap-1">' +
+                    return '<div class="d-inline-flex gap-1 flex-wrap justify-content-center">' +
                         '<a href="' + urlTindakan + '" class="btn btn-xs btn-primary text-nowrap" title="Input Tindakan">' +
                             '<i class="fas fa-stethoscope me-1"></i>Input Tindakan' +
                         '</a>' +
                         '<a href="' + urlHasilLab + '" class="btn btn-xs btn-success text-nowrap" title="Input Hasil Lab">' +
                             '<i class="fas fa-flask me-1"></i>Input Hasil Lab' +
+                        '</a>' +
+                        '<a href="' + urlLihatHasil + '" class="btn btn-xs btn-outline-info text-nowrap" title="Lihat Hasil Lab">' +
+                            '<i class="fas fa-file-medical-alt me-1"></i>Hasil Lab' +
                         '</a>' +
                     '</div>';
                 }
