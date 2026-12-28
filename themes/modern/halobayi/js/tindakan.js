@@ -1035,6 +1035,7 @@ jQuery(document).ready(function () {
 
     $("#kode_tindakan_layanan").val("");
     $("#kode_tindakan_format").val("");
+    tampilkanDetailPaket(null);
   }
 
   /* Checklist "Tindakan Lab" menentukan sumber typeahead:
@@ -1044,9 +1045,76 @@ jQuery(document).ready(function () {
     return $("#is_lab").is(":checked") ? "eksternal" : "internal";
   }
 
+  /* Detail isi paket lab di bawah Kode Tindakan. `item` = datum typeahead
+     (punya `anggota` bila paket); null / non-paket = sembunyikan. Semua teks
+     dari master, jadi diisi lewat .text() supaya ter-escape. */
+  function tampilkanDetailPaket(item) {
+    var $wrap = $("#wrap_detail_paket");
+    if (!$wrap.length) return;
+
+    var $list = $("#list_detail_paket").empty();
+    if (!item || item.is_paket !== "ya") {
+      $wrap.addClass("d-none");
+      return;
+    }
+
+    var anggota = item.anggota || [];
+    $("#judul_detail_paket").text(
+      item.nama_tindakan + " — " + anggota.length + " tindakan lab",
+    );
+
+    if (!anggota.length) {
+      $list.append(
+        $("<li>")
+          .addClass("list-group-item text-danger")
+          .text("Paket belum memiliki tindakan lab. Lengkapi di menu Master Paket Lab."),
+      );
+    }
+
+    anggota.forEach(function (a, i) {
+      $list.append(
+        $("<li>")
+          .addClass("list-group-item d-flex justify-content-between align-items-center")
+          .append(
+            $("<span>")
+              .append($("<span>").addClass("text-muted me-2").text(i + 1 + "."))
+              .append(
+                $("<span>").addClass("badge bg-info font-monospace me-2").text(a.kode_tindakan),
+              )
+              .append(document.createTextNode(a.nama_tindakan)),
+          )
+          .append(
+            $("<span>")
+              .addClass("badge bg-secondary")
+              .attr("title", "Jumlah komponen pemeriksaan")
+              .text(a.jumlah_komponen + " komponen"),
+          ),
+      );
+    });
+
+    $wrap.removeClass("d-none");
+  }
+
+  /* Checklist "Paket Lab" (hanya saat Tindakan Lab dicentang):
+     dicentang  -> hanya paket lab
+     tidak      -> tindakan lab biasa (default)
+     Untuk layanan klinik tidak dikirim filter paket (string kosong). */
+  function filterPaketLayanan() {
+    if (jenisTindakanLayanan() !== "eksternal") return "";
+    return $("#is_paket_lab").is(":checked") ? "ya" : "tidak";
+  }
+
   /* Ganti checklist = ganti daftar sumber, jadi pilihan lama dibuang supaya
      tidak tersimpan kode dari daftar yang sudah tidak berlaku. */
   $(document).on("change", "#is_lab", function () {
+    var lab = $(this).is(":checked");
+    $("#wrap_is_paket_lab").toggleClass("d-none", !lab);
+    if (!lab) $("#is_paket_lab").prop("checked", false);
+    resetFormLayanan();
+    $("#nama_layanan").focus();
+  });
+
+  $(document).on("change", "#is_paket_lab", function () {
     resetFormLayanan();
     $("#nama_layanan").focus();
   });
@@ -1070,16 +1138,30 @@ jQuery(document).ready(function () {
                karena checklist Tindakan Lab salah posisi. */
             empty: function () {
               return (
-                '<div class="empty">Tindakan ' +
-                (jenisTindakanLayanan() === "eksternal"
-                  ? "laboratorium"
-                  : "klinik") +
+                '<div class="empty">' +
+                (filterPaketLayanan() === "ya"
+                  ? "Paket laboratorium"
+                  : jenisTindakanLayanan() === "eksternal"
+                    ? "Tindakan laboratorium"
+                    : "Tindakan klinik") +
                 " tidak ditemukan!</div>"
               );
             },
             suggestion: function (item) {
-              /* value berisi nama dari master, jadi di-escape lewat .text(). */
-              return $("<div>").text(item.value).prop("outerHTML");
+              /* value berisi nama dari master, jadi di-escape lewat .text().
+                 Saat checklist Tindakan Lab aktif (jenis eksternal), tampilkan
+                 penanda Paket / Non Paket di depan nama tindakan. */
+              var $div = $("<div>");
+              if (jenisTindakanLayanan() === "eksternal") {
+                var paket = item.is_paket === "ya";
+                $div.append(
+                  $("<span>")
+                    .addClass("badge me-1 " + (paket ? "bg-primary" : "bg-light text-dark border"))
+                    .text(paket ? "Paket" : "Non Paket"),
+                );
+              }
+              $div.append(document.createTextNode(item.value));
+              return $div.prop("outerHTML");
             },
           },
           source: function (query, processSync, processAsync) {
@@ -1091,6 +1173,7 @@ jQuery(document).ready(function () {
                 max_rows: 15,
                 q: query,
                 jenis: jenisTindakanLayanan(),
+                paket: filterPaketLayanan(),
                 kode_cabang: $("#kode_cabang_layanan").val() || "",
                 csrf_test_name: tokenHash,
               },
@@ -1105,6 +1188,8 @@ jQuery(document).ready(function () {
                   return_list[i] = {
                     kode_tindakan: data[i].kode_tindakan,
                     nama_tindakan: data[i].nama_tindakan,
+                    is_paket: data[i].is_paket || "tidak",
+                    anggota: data[i].anggota || [],
                     value:
                       data[i].kode_tindakan + " - " + data[i].nama_tindakan,
                   };
@@ -1124,6 +1209,7 @@ jQuery(document).ready(function () {
 
         $("#kode_tindakan_layanan").val(datum.kode_tindakan);
         $("#kode_tindakan_format").val(datum.kode_tindakan);
+        tampilkanDetailPaket(datum);
       })
       /* Nama diubah lagi setelah memilih = pilihan lama tidak berlaku.
          Kodenya dibuang supaya tidak tersimpan layanan yang salah. */

@@ -142,8 +142,8 @@ jQuery(document).ready(function ($) {
                     var urlLihatHasil = appBaseUrl + 'lab/hasil?no_reg=' + noReg;
 
                     return '<div class="d-inline-flex gap-1 flex-wrap justify-content-center">' +
-                        '<a href="' + urlTindakan + '" class="btn btn-xs btn-primary text-nowrap" title="Input Tindakan">' +
-                            '<i class="fas fa-stethoscope me-1"></i>Input Tindakan' +
+                        '<a href="' + urlTindakan + '" class="btn btn-xs btn-primary text-nowrap" title="Tambah Tindakan Lab">' +
+                            '<i class="fas fa-stethoscope me-1"></i>Tambah Tindakan Lab' +
                         '</a>' +
                         '<a href="' + urlHasilLab + '" class="btn btn-xs btn-success text-nowrap" title="Input Hasil Lab">' +
                             '<i class="fas fa-flask me-1"></i>Input Hasil Lab' +
