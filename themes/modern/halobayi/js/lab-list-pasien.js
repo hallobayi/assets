@@ -33,6 +33,10 @@ jQuery(document).ready(function ($) {
     var $table  = $('#table-list-pasien');
     var ajaxUrl = $('#dataTables-url').text().trim();
 
+    function escHtml(str) {
+        return $('<div>').text(String(str)).html();
+    }
+
     /* ================================================================
      * Inisialisasi DataTables Server-Side
      * ================================================================ */
@@ -64,8 +68,11 @@ jQuery(document).ready(function ($) {
             {
                 data: 'no_reg',
                 className: 'text-nowrap',
-                render: function (data) {
-                    return '<span class="badge bg-secondary font-monospace">' + (data || '-') + '</span>';
+                render: function (data, type, row) {
+                    /* Order dari Penjualan Bebas: no. lab = nomor nota. */
+                    var nota = row.sumber === 'penjualan';
+                    return '<span class="badge ' + (nota ? 'bg-dark' : 'bg-secondary') + ' font-monospace"' +
+                        (nota ? ' title="Nomor nota Penjualan Bebas"' : '') + '>' + escHtml(data || '-') + '</span>';
                 }
             },
             {
@@ -126,6 +133,7 @@ jQuery(document).ready(function ($) {
                     else if (st === 'absen')   { badgeClass = 'info text-dark'; }
                     else if (st === 'failed')  { badgeClass = 'danger'; }
                     else if (st === 'daftar')  { badgeClass = 'secondary'; }
+                    else if (st === 'penjualan bebas') { badgeClass = 'dark'; }
                     return '<span class="badge bg-' + badgeClass + ' text-capitalize">' + (data || '-') + '</span>';
                 }
             },
@@ -141,10 +149,15 @@ jQuery(document).ready(function ($) {
                     var urlHasilLab = appBaseUrl + 'lab/input-hasil?no_reg=' + noReg;
                     var urlLihatHasil = appBaseUrl + 'lab/hasil?no_reg=' + noReg;
 
-                    return '<div class="d-inline-flex gap-1 flex-wrap justify-content-center">' +
+                    /* Nota Penjualan Bebas tidak punya pendaftaran, jadi tidak
+                       bisa ditambah tindakan lewat modul tindakan dokter. */
+                    var tombolTindakan = row.sumber === 'penjualan' ? '' :
                         '<a href="' + urlTindakan + '" class="btn btn-xs btn-primary text-nowrap" title="Tambah Tindakan Lab">' +
                             '<i class="fas fa-stethoscope me-1"></i>Tambah Tindakan Lab' +
-                        '</a>' +
+                        '</a>';
+
+                    return '<div class="d-inline-flex gap-1 flex-wrap justify-content-center">' +
+                        tombolTindakan +
                         '<a href="' + urlHasilLab + '" class="btn btn-xs btn-success text-nowrap" title="Input Hasil Lab">' +
                             '<i class="fas fa-flask me-1"></i>Input Hasil Lab' +
                         '</a>' +
