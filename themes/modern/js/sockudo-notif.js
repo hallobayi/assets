@@ -181,7 +181,7 @@
                 title: judul,
                 text: pesan,
                 showConfirmButton: false,
-                timer: 6000,
+                timer: topic.timer || 6000,
                 timerProgressBar: true
             });
         } else if (window.bootbox) {

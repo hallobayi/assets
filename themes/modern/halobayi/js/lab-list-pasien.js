@@ -331,7 +331,9 @@ jQuery(document).ready(function ($) {
     /* ================================================================
      * Order lab baru (Sockudo topic 'lab') — tabel ikut diperbarui
      * ================================================================ */
-    document.addEventListener('sockudo:lab-baru', function () {
-        table.ajax.reload(null, false);
+    ['sockudo:lab-baru', 'sockudo:lab-paket-baru'].forEach(function (ev) {
+        document.addEventListener(ev, function () {
+            table.ajax.reload(null, false);
+        });
     });
 });
