@@ -1,18 +1,22 @@
 document.addEventListener("DOMContentLoaded", function () {
-  /* 1. CONFIGURATION*/
+  /* 1. CONFIGURATION */
   const searchModalEl = document.getElementById("searchModal");
   const searchInput = document.getElementById("searchInput");
   const resultsContainer = document.getElementById("searchResults");
 
-  /* Key penyimpanan index submenu (isi modul) di localStorage*/
+  /* Key penyimpanan index submenu (isi modul) di localStorage */
   const SUBMENU_STORE_KEY = "sidebar_submenu_index";
 
-  /* --- SUBMENU (ISI SIDEBAR) ---------------------------------------------*/
-  /* Sidebar Simhai bersifat "flat": tiap modul (mis. Rekam Medis) hanya 1 link,*/
-  /* sedangkan isinya (Pasien, Tarif Tindakan, ICD 9, dst) dirender sebagai kartu*/
-  /* pada halaman modul. Kartu-kartu itu kita rekam ke localStorage supaya tetap*/
-  /* bisa dicari dari halaman manapun (single source of truth = kartu yg dirender).*/
+  /* Shortcut pembuka pencarian: Ctrl + Shift + F (Cmd + Shift + F di macOS).
+     Sengaja tidak memakai Ctrl + F supaya pencarian bawaan browser tetap jalan. */
+  const HOTKEY_KEY = "f";
 
+  /* --- SUBMENU (ISI SIDEBAR) ---------------------------------------------
+   * Sidebar Simhai bersifat "flat": tiap modul (mis. Rekam Medis) hanya 1 link,
+   * sedangkan isinya (Pasien, Tarif Tindakan, ICD 9, dst) dirender sebagai kartu
+   * pada halaman modul. Kartu-kartu itu kita rekam ke localStorage supaya tetap
+   * bisa dicari dari halaman manapun (single source of truth = kartu yg dirender).
+   */
   function loadSubmenuStore() {
     try {
       return JSON.parse(localStorage.getItem(SUBMENU_STORE_KEY)) || {};
@@ -29,14 +33,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  /* Rekam kartu (isi modul) pada halaman saat ini ke localStorage.*/
+  /* Rekam kartu (isi modul) pada halaman saat ini ke localStorage. */
   function indexPageCards() {
     const cards = document.querySelectorAll(
       "#cardSearchList .card-search-item a.card-icon-link, .card-icon-link",
     );
     if (!cards.length) return;
 
-    /* Nama modul diambil dari judul kartu halaman (mis. "Modul Master Data Rekam Medis")*/
+    /* Nama modul diambil dari judul kartu halaman (mis. "Modul Master Data Rekam Medis") */
     const titleEl = document.querySelector(
       ".content-wrapper .card .card-title, .content .card-title",
     );
@@ -61,10 +65,10 @@ document.addEventListener("DOMContentLoaded", function () {
     if (changed) saveSubmenuStore(store);
   }
 
-  /* Rekam kartu halaman ini sesegera mungkin (tidak bergantung pada modal)*/
+  /* Rekam kartu halaman ini sesegera mungkin (tidak bergantung pada modal) */
   indexPageCards();
 
-  /* Check if elements exist*/
+  /* Check if elements exist */
   if (!searchModalEl || !searchInput || !resultsContainer) {
     console.error("Find Menu: Required elements not found", {
       searchModalEl: !!searchModalEl,
@@ -74,13 +78,14 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
-  const bsModal = new bootstrap.Modal(searchModalEl);
+  const bsModal = bootstrap.Modal.getOrCreateInstance(searchModalEl);
 
   let menuItems = [];
+  let activeIndex = -1;
 
-  /* Fungsi Helper: Menentukan Kategori (Navbar vs Sidebar vs Submenu)*/
+  /* Fungsi Helper: Menentukan Kategori (Navbar vs Sidebar vs Submenu) */
   function getCategory(link) {
-    /* Cek 1: Apakah di dalam Navbar Dropdown?*/
+    /* Cek 1: Apakah di dalam Navbar Dropdown? */
     const dropdownMenu = link.closest(".dropdown-menu");
     if (dropdownMenu) {
       const triggerId = dropdownMenu.getAttribute("aria-labelledby");
@@ -89,13 +94,13 @@ document.addEventListener("DOMContentLoaded", function () {
       return "Navbar Submenu";
     }
 
-    /* Cek 2: Apakah di dalam Sidebar Submenu?*/
-    /* Simhai structure: .sidebar nav ul li ul.submenu li a*/
+    /* Cek 2: Apakah di dalam Sidebar Submenu? */
+    /* Simhai structure: .sidebar nav ul li ul.submenu li a */
     const submenu = link.closest(".submenu");
     if (submenu && link.closest(".sidebar")) {
       const parentLi = submenu.parentElement;
       if (parentLi) {
-        /* Parent trigger is the <a> sibling of <ul> (usually the first child of li)*/
+        /* Parent trigger is the <a> sibling of <ul> (usually the first child of li) */
         const parentLink = parentLi.querySelector("a");
         if (parentLink) {
           const textSpan = parentLink.querySelector(".text");
@@ -107,7 +112,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    /* Cek 3: Tentukan Parent Utama*/
+    /* Cek 3: Tentukan Parent Utama */
     if (link.closest(".nav-header") || link.closest(".nav-account"))
       return "Navbar";
     if (link.closest(".sidebar")) return "Sidebar";
@@ -115,14 +120,15 @@ document.addEventListener("DOMContentLoaded", function () {
     return "General";
   }
 
-  /* 2. INDEXING FUNCTION*/
+  /* 2. INDEXING FUNCTION */
   function indexMenuItems() {
     menuItems = [];
 
-    /* SELECTOR GABUNGAN:*/
-    /* 1. .nav-header a (Link Navbar)*/
-    /* 2. .dropdown-item (Submenu Navbar including Profile)*/
-    /* 3. .sidebar a (Semua link di dalam Sidebar)*/
+    /* SELECTOR GABUNGAN:
+     * 1. .nav-header a (Link Navbar)
+     * 2. .dropdown-item (Submenu Navbar including Profile)
+     * 3. .sidebar a (Semua link di dalam Sidebar)
+     */
     const selectors =
       ".nav-header a, .dropdown-menu .dropdown-item, .sidebar a";
 
@@ -130,8 +136,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const seenHref = new Set();
 
     links.forEach((link) => {
-      /* Abaikan link disabled, kosong, atau yang hanya berfungsi sebagai toggle (bukan link navigasi nyata)*/
-      /* Simhai sidebar toggles have href="#" or href="javascript:void(0)"*/
+      /* Abaikan link disabled, kosong, atau yang hanya berfungsi sebagai toggle (bukan link navigasi nyata).
+       * Simhai sidebar toggles have href="#" or href="javascript:void(0)" */
       const href = link.getAttribute("href");
       if (
         link.classList.contains("disabled") ||
@@ -146,7 +152,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const category = getCategory(link);
 
-      /* Extract name - prioritize .text span for Sidebar items*/
+      /* Extract name - prioritize .text span for Sidebar items */
       let name = link.textContent.trim();
       const textSpan = link.querySelector(".text");
       if (textSpan) {
@@ -161,11 +167,11 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
 
-    /* Gabungkan submenu (isi modul) yang sudah terekam di localStorage,*/
-    /* sehingga isi sidebar tetap bisa dicari dari halaman manapun.*/
+    /* Gabungkan submenu (isi modul) yang sudah terekam di localStorage,
+     * sehingga isi sidebar tetap bisa dicari dari halaman manapun. */
     const store = loadSubmenuStore();
     Object.keys(store).forEach((href) => {
-      if (seenHref.has(href)) return; /* sudah ada sebagai link nyata di halaman*/
+      if (seenHref.has(href)) return; /* sudah ada sebagai link nyata di halaman */
       seenHref.add(href);
       menuItems.push({
         name: store[href].name,
@@ -176,12 +182,78 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  /* 3. SEARCH LOGIC (Sama seperti sebelumnya)*/
-  searchInput.addEventListener("input", function (e) {
-    const query = e.target.value.toLowerCase();
-    resultsContainer.innerHTML = "";
+  /* 3. SEARCH LOGIC */
+  function badgeClass(item) {
+    if (item.isSubmenu) return "bg-success";
+    if (item.category.includes("Sidebar")) return "bg-primary";
+    return "bg-secondary";
+  }
 
-    if (query.length === 0) return;
+  function resultLinks() {
+    return resultsContainer.querySelectorAll("a.list-group-item");
+  }
+
+  function setActive(index) {
+    const links = resultLinks();
+    if (!links.length) {
+      activeIndex = -1;
+      return;
+    }
+
+    activeIndex = (index + links.length) % links.length;
+    links.forEach((el, i) => {
+      el.classList.toggle("active", i === activeIndex);
+    });
+    links[activeIndex].scrollIntoView({ block: "nearest" });
+  }
+
+  function renderResults(items) {
+    resultsContainer.innerHTML = "";
+    activeIndex = -1;
+
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "p-3 text-muted text-center";
+      empty.textContent = "Tidak ada hasil ditemukan";
+      resultsContainer.appendChild(empty);
+      return;
+    }
+
+    items.forEach((item) => {
+      const a = document.createElement("a");
+      a.href = item.href;
+      a.className = "list-group-item list-group-item-action";
+
+      const row = document.createElement("div");
+      row.className = "d-flex w-100 justify-content-between align-items-center";
+
+      const name = document.createElement("span");
+      name.className = "fw-bold";
+      name.textContent = item.name;
+
+      const badge = document.createElement("small");
+      badge.className = "badge bg-opacity-75 " + badgeClass(item);
+      badge.textContent = item.category;
+
+      row.appendChild(name);
+      row.appendChild(badge);
+      a.appendChild(row);
+      a.addEventListener("click", () => bsModal.hide());
+      resultsContainer.appendChild(a);
+    });
+
+    /* Sorot hasil pertama supaya Enter langsung membuka item teratas */
+    setActive(0);
+  }
+
+  searchInput.addEventListener("input", function (e) {
+    const query = e.target.value.trim().toLowerCase();
+
+    if (query.length === 0) {
+      resultsContainer.innerHTML = "";
+      activeIndex = -1;
+      return;
+    }
 
     const filtered = menuItems.filter(
       (item) =>
@@ -189,54 +261,56 @@ document.addEventListener("DOMContentLoaded", function () {
         item.category.toLowerCase().includes(query),
     );
 
-    if (filtered.length === 0) {
-      resultsContainer.innerHTML =
-        '<div class="p-3 text-muted text-center">Tidak ada hasil ditemukan</div>';
+    renderResults(filtered);
+  });
+
+  /* Navigasi hasil pakai keyboard: panah atas/bawah + Enter */
+  searchInput.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive(activeIndex + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive(activeIndex - 1);
+    } else if (event.key === "Enter") {
+      const links = resultLinks();
+      if (!links.length) return;
+      event.preventDefault();
+      const target = links[activeIndex >= 0 ? activeIndex : 0];
+      if (target) target.click();
+    }
+  });
+
+  /* 4. HOTKEY LISTENER (Ctrl + Shift + F / Cmd + Shift + F) */
+  document.addEventListener("keydown", function (event) {
+    const pressedKey = (event.key || "").toLowerCase();
+    const isHotkey =
+      (event.ctrlKey || event.metaKey) &&
+      event.shiftKey &&
+      !event.altKey &&
+      (pressedKey === HOTKEY_KEY || event.code === "KeyF");
+
+    if (!isHotkey) return;
+
+    event.preventDefault();
+
+    /* Modal sudah terbuka: fokuskan + seleksi isi input, jangan reset */
+    if (searchModalEl.classList.contains("show")) {
+      searchInput.focus();
+      searchInput.select();
       return;
     }
 
-    filtered.forEach((item) => {
-      const a = document.createElement("a");
-      a.href = item.href;
-      a.className = "list-group-item list-group-item-action";
-      /* Styling badge kategori*/
-      let badgeClass = "bg-secondary";
-      if (item.isSubmenu) {
-        badgeClass = "bg-success";
-      } else if (item.category.includes("Sidebar")) {
-        badgeClass = "bg-primary";
-      }
-
-      a.innerHTML = `
-                <div class="d-flex w-100 justify-content-between align-items-center">
-                    <span class="fw-bold">${item.name}</span>
-                    <small class="badge ${badgeClass} bg-opacity-75">${item.category}</small>
-                </div>
-            `;
-      a.addEventListener("click", () => bsModal.hide());
-      resultsContainer.appendChild(a);
-    });
+    indexMenuItems(); /* Re-index saat dibuka untuk memastikan data terbaru */
+    bsModal.show();
   });
 
-  /* 4. HOTKEY LISTENER (Ctrl + K atau Ctrl + F)*/
-  document.addEventListener("keydown", function (event) {
-    /* Ctrl + F (atau Ctrl + K yang umum dipakai untuk Command Palette)*/
-    if (
-      (event.ctrlKey || event.metaKey) &&
-      (event.key === "f" || event.key === "k")
-    ) {
-      console.log("Find Menu: Hotkey pressed", event.key);
-      event.preventDefault();
-      indexMenuItems(); /* Re-index saat dibuka untuk memastikan data terbaru*/
-      bsModal.show();
-    }
-  });
-
-  /* 5. AUTO FOCUS - Delay to allow Bootstrap to complete aria-hidden update*/
+  /* 5. RESET & AUTO FOCUS - Delay to allow Bootstrap to complete aria-hidden update */
   searchModalEl.addEventListener("shown.bs.modal", function () {
     searchInput.value = "";
     resultsContainer.innerHTML = "";
-    /* Small delay to ensure Bootstrap has removed aria-hidden*/
+    activeIndex = -1;
+    /* Small delay to ensure Bootstrap has removed aria-hidden */
     setTimeout(() => {
       searchInput.focus();
     }, 100);
