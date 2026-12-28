@@ -218,6 +218,44 @@ $(document).ready(function() {
         return $('#is_lab').is(':checked') ? 'eksternal' : 'internal';
     }
 
+    // Checklist "Paket Lab" (hanya saat Tindakan Lab dicentang):
+    // dicentang -> paket lab saja; tidak -> tindakan lab biasa (default).
+    // Untuk layanan klinik tidak dikirim filter paket.
+    function filterPaket() {
+        if (jenisTindakan() !== 'eksternal') return '';
+        return $('#is_paket_lab').is(':checked') ? 'ya' : 'tidak';
+    }
+
+    // Isi paket lab di bawah info tarif. `item` = data Select2 (punya
+    // `anggota` bila paket); null / non-paket = sembunyikan. Teks dari
+    // master diisi lewat .text() supaya ter-escape.
+    function tampilkanDetailPaket(item) {
+        var $list = $('#list-detail-paket').empty();
+        if (!item || item.is_paket !== 'ya') {
+            $('#detail-paket').addClass('d-none');
+            return;
+        }
+
+        var anggota = item.anggota || [];
+        $('#judul-detail-paket').text('Isi paket: ' + anggota.length + ' tindakan lab');
+
+        if (!anggota.length) {
+            $list.append($('<li>').addClass('list-group-item py-1 text-danger')
+                .text('Paket belum memiliki tindakan lab.'));
+        }
+
+        anggota.forEach(function(a, i) {
+            $list.append(
+                $('<li>').addClass('list-group-item py-1')
+                    .append($('<span>').addClass('text-muted me-1').text((i + 1) + '.'))
+                    .append($('<span>').addClass('badge bg-info font-monospace me-1').text(a.kode_tindakan))
+                    .append(document.createTextNode(a.nama_tindakan))
+            );
+        });
+
+        $('#detail-paket').removeClass('d-none');
+    }
+
     // Select2 tindakan TIDAK boleh diinisialisasi saat tab-nya masih
     // tersembunyi: lebar kotak pencarian dihitung dari elemen yang sedang
     // display:none, jadi hasilnya 0 — kotak pencarian menyusut jadi garis
@@ -240,17 +278,20 @@ $(document).ready(function() {
                 dataType: 'json',
                 delay: 300,
                 data: function(params) {
-                    var data = { q: params.term || '', jenis: jenisTindakan() };
+                    var data = { q: params.term || '', jenis: jenisTindakan(), paket: filterPaket() };
                     $.extend(data, getCsrfData());
                     return data;
                 },
                 processResults: function(data) {
                     return {
                         results: data.map(function(item) {
+                            var paket = item.is_paket === 'ya';
                             return {
                                 id: item.kode_tindakan,
-                                text: item.nama_tindakan + ' (' + item.kode_tindakan + ')',
-                                nama: item.nama_tindakan
+                                text: (paket ? '[Paket] ' : '') + item.nama_tindakan + ' (' + item.kode_tindakan + ')',
+                                nama: item.nama_tindakan,
+                                is_paket: item.is_paket || 'tidak',
+                                anggota: item.anggota || []
                             };
                         })
                     };
@@ -269,6 +310,7 @@ $(document).ready(function() {
 
     function resetPilihanTindakan() {
         $('#tindakan-info').hide();
+        tampilkanDetailPaket(null);
         $('#btn-tambah-tindakan').prop('disabled', true).removeData();
     }
 
@@ -311,6 +353,7 @@ $(document).ready(function() {
 
     $('#select-tindakan').on('select2:select', function(e) {
         var data = e.params.data;
+        tampilkanDetailPaket(data);
         ambilTarifTindakan(data.id);
     });
 
@@ -324,6 +367,13 @@ $(document).ready(function() {
     // supaya kode tindakan dari daftar yang sudah tidak berlaku tidak ikut
     // masuk keranjang.
     $('#is_lab').on('change', function() {
+        var lab = $(this).is(':checked');
+        $('#wrap_is_paket_lab').toggleClass('d-none', !lab);
+        if (!lab) $('#is_paket_lab').prop('checked', false);
+        $('#select-tindakan').val(null).trigger('change');
+    });
+
+    $('#is_paket_lab').on('change', function() {
         $('#select-tindakan').val(null).trigger('change');
     });
 
