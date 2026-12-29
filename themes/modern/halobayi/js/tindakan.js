@@ -1613,7 +1613,7 @@ jQuery(document).ready(function () {
             var status_nikah = $bootbox.find("select[name='status_nikah']").val();
             var status_negara = $bootbox.find("select[name='status_negara']").val();
             var alamat = $bootbox.find("textarea[name='alamat']").val() || $bootbox.find("input[name='alamat']").val();
-            var kode_cabang = $bootbox.find("input[name='cabang_input']").val();
+            var kode_cabang = $bootbox.find("select[name='cabang_input']").val();
 
             if (!nama_pasien || nama_pasien.trim() === "") {
               $bootbox.find(".modal-body").prepend(
